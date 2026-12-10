@@ -1,7 +1,7 @@
 # Models and textures
 
 Each Hyperpipe tier is the game's Mk.2 pipe with its own textures. The Hyperjunction and Hyperpump are the game's cross
-junction and Mk.2 pump with violet accents in their textures, plus glowing light bands and a diamond mark on top, built
+junction, T junction and Mk.2 pump with white accents in their textures, plus glowing light bands and a diamond mark on top, built
 as a separate mesh (`scripts/make-lights.py`) that the mod attaches to the game's own mesh at runtime. The game's meshes
 are never re-imported: they carry eight UV sets, and the pump's material animates its pistons through them. The game's files are not in this repo: export them once into
 `vanilla/` (git-ignored) before building.
@@ -13,10 +13,15 @@ are never re-imported: they carry eight UV sets, and the pump's material animate
 3. Export Model on each of these into `vanilla/`:
    - `FactoryGame/Buildable/Factory/Pipeline/Mesh/SM_Pipe`
    - `FactoryGame/Buildable/Factory/PipeJunction/Mesh/SM_Pipe_Junction_Cross_01`
+   - `FactoryGame/Buildable/Factory/PipeJunction/Mesh/SM_PipeJunction_T_01`
    - `FactoryGame/Buildable/Factory/PipePumpMk2/Mesh/SM_PipePumpMk2_01`
+   - `FactoryGame/Buildable/Factory/FluidContainer/Mesh/SM_FluidContainer_01` and
+     `FactoryGame/Buildable/Factory/IndustrialFluidContainer/Mesh/SM_IndustrialFluidContainer` (the buffers: light rings only)
 4. Export these textures into `vanilla/textures/`:
    - `Pipeline/Textures/TX_PipeMK2_01_Albedo`, `TX_PipeMK2_01_Normal`, `TX_PipeMK2_01_Reflection`
    - `PipeJunction/Texture/TX_PipeJunction_01_Albedo`, `TX_PipeJunction_01_Normal`, `TX_PipeJunction_01_Reflection`
+   - `PipeJunction/Texture/TX_PipeJunction_T_BC`, `TX_PipeJunction_T_Refl`, `TX_PipeJunction_T_N`, `TX_PipeJunction_T_AOMask`,
+     and the material `PipeJunction/Material/MI_PipeJunction_T` (Save Properties, for its parameter names)
    - `PipePumpMk2/Textures/TX_PipePumpMk2_BC`, `TX_PipePumpMk2_N`, `TX_PipePumpMk2_Refl`
    - The build menu icons of the Mk.2 pipe, cross junction and Mk.2 pump (each part's `UI` folder, the 256 or 512 px
      one), to frame our icons against.
@@ -24,7 +29,8 @@ are never re-imported: they carry eight UV sets, and the pump's material animate
 All paths are under `FactoryGame/Content/FactoryGame/Buildable/Factory/` in FModel.
 
 `scripts/build.sh` then runs `make-textures.py` and `make-lights.py` (both write into `assets/derived/`, git-ignored)
-before the editor imports their output. To look at a change without a game build, render it in Blender:
+before the editor imports their output. The build menu icons and the mod icon are rendered
+separately and committed: `uv run --with pillow python scripts/make-icons.py` (needs Blender). To look at a change without a game build, render it in Blender:
 
 ```bash
 blender -b --factory-startup --python scripts/render-preview.py -- preview/angles --angles --only=junction-vs --only=pump-vs

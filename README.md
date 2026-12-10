@@ -2,18 +2,18 @@
 
 ![Hyperpipes](docs/media/banner.png)
 
-An unofficial [Satisfactory](https://www.satisfactorygame.com/) mod, a companion to [Hyperbelt](https://github.com/josh-tf/hyperbelt). Six tiers of pipe, from 1,200 up to 60,000 m³ of fluid a minute, plus the Flux, whose limit you type into each run, and a Hyperjunction and Hyperpump that keep up with all of them.
+An unofficial [Satisfactory](https://www.satisfactorygame.com/) mod, a companion to [Hyperbelt](https://github.com/josh-tf/hyperbelt). Six tiers of pipe, from 1,200 up to 60,000 m³ of fluid a minute by default (each tier's limit is a setting), plus the Flux, whose limit you type into each run, and junctions, a pump and fluid buffers that keep up with all of them.
 
 Built for Satisfactory 1.2.6 (CL520140) with SML 3.12.1. Windows client, plus Windows and Linux dedicated servers. In beta.
 
-**Why it keeps up.** Raising a pipe's flow limit isn't enough on its own: each piece of pipe can only pass so much fluid per tick for the fluid it holds, and the game's junctions and pumps cap a run at their own vanilla limit. Hyperpipes sizes each piece for its tier's rate (never smaller than vanilla), gives the Hyperjunction and Hyperpump the 60,000 limit and room to match, and keeps the pump's limit from being reset each tick. Every rate below was measured on a dedicated server, level and climbing.
+**Why it keeps up.** Raising a pipe's flow limit isn't enough on its own: each piece of pipe can only pass so much fluid per tick for the fluid it holds, and the game's junctions, pumps and fluid buffers cap a run at their own vanilla limit (a buffer fills and drains at 600 m³ a minute). Hyperpipes sizes each piece for its tier's rate (never smaller than vanilla), gives the Hyperjunction, T-Junction, Hyperpump and Hyper Fluid Buffers the 60,000 limit and room to match, and keeps the pump's limit from being reset each tick. Every rate below was measured on a dedicated server, level and climbing.
 
 ## Get started
 
-1. Research the **Hyperpipes** tree in the MAM, one tier at a time. Mk.1 also unlocks the Hyperjunction and Hyperpump.
+1. Research the **Hyperpipes** tree in the MAM, one tier at a time. Mk.1 also unlocks the Hyperjunction, Hyper T-Junction, Hyperpump and Hyper Fluid Buffers.
 2. Build them from the build menu's **Hyperpipes** section.
 
-| Tier | Limit | Research (MAM) | Pipe |
+| Tier | Default limit | Research (MAM) | Pipe |
 | --- | --- | --- | --- |
 | Mk.1 | 1,200 m³/min | 100 Alclad Aluminum Sheet, 200 Plastic, 25 Computer | 1 Alclad Aluminum Sheet, 1 Plastic |
 | Mk.2 | 2,400 m³/min | 200 Alclad Aluminum Sheet, 100 Aluminum Casing, 50 Computer | 1 Alclad Aluminum Sheet, 1 Rubber |
@@ -23,15 +23,22 @@ Built for Satisfactory 1.2.6 (CL520140) with SML 3.12.1. Windows client, plus Wi
 | Mk.6 | 60,000 m³/min | 50 Singularity Cell, 50 Neural-Quantum Processor, 100 Fused Modular Frame | 1 Ficsite Trigon, 1 Singularity Cell |
 | Flux | 600 to 60,000, per run | 100 Singularity Cell, 100 Neural-Quantum Processor, 200 Fused Modular Frame | 1 Ficsite Trigon, 1 Singularity Cell |
 | Hyperjunction | 60,000 m³/min | with Mk.1 | 4 Alclad Aluminum Sheet, 4 Plastic |
+| Hyper T-Junction | 60,000 m³/min | with Mk.1 | 3 Alclad Aluminum Sheet, 3 Plastic |
 | Hyperpump | 60,000 m³/min, 50 m lift | with Mk.1 | 4 Alclad Aluminum Sheet, 1 Turbo Motor, 1 Computer |
+| Hyper Fluid Buffer | 400 m³, fills and drains at 60,000 m³/min | with Mk.1 | 10 Alclad Aluminum Sheet, 10 Plastic |
+| Hyper Industrial Fluid Buffer | 2,400 m³, fills and drains at 60,000 m³/min | with Mk.1 | 20 Alclad Aluminum Sheet, 20 Plastic, 2 Computer |
 
 Pipe costs are per piece, scaled by length as the game's own pipes are.
+
+**Settings.** Each tier's limit (600 to 60,000 m³ a minute) and each Hyper buffer's capacity (100 to 20,000 m³, and 100 to 100,000 for the industrial one) are per-save sliders under **Session Settings** in the pause menu, in a Hyperpipes section. The tables show the defaults. A change applies to every pipe or buffer straight away; lowering a capacity spills what no longer fits.
 
 ![Hyperpipe Mk.1 to Mk.6 and the Flux](docs/media/lineup-pipes.png)
 
 **The Hyperpipe Flux** has no fixed limit. Use a placed one (the interact key) and type a limit from 600 to 60,000 m³ a minute: every Flux pipe joined to it takes that limit, up to the next junction or pump. E or Esc closes the window. The save keeps each run's limit.
 
 **The Hyperpump** lifts fluid 50 m, as a Pipeline Pump Mk.2, at the full 60,000.
+
+**The Hyper Fluid Buffers** hold what the game's Fluid Buffer and Industrial Fluid Buffer hold (400 and 2,400 m³) unless you change their capacity in the settings, and fill and drain at up to 60,000 m³ a minute instead of the game's 600.
 
 A machine's own pipe port still moves at most 600 m³ a minute, as in vanilla. Fast pipes pay off on trunk lines that gather many machines, extractors or packagers onto one run.
 
@@ -56,4 +63,4 @@ The banner, lineup and logo in `docs/media` come from `scripts/make-media.py` (r
 
 ## Credits
 
-Pipe, junction and pump models are the game's own, with per-tier markings and added lights. Satisfactory and FICSIT belong to Coffee Stain.
+Pipe, junction, pump and buffer models are the game's own, with per-tier markings and added lights on the pipes, junctions, pump and buffers. Satisfactory and FICSIT belong to Coffee Stain.
