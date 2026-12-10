@@ -3,6 +3,8 @@
 #include "Buildables/FGBuildablePipelineAttachment.h"
 #include "Buildables/FGBuildablePipelineJunction.h"
 #include "Buildables/FGBuildablePipelinePump.h"
+#include "Buildables/FGBuildablePipeReservoir.h"
+#include "Algo/Find.h"
 #include "Brushes/SlateColorBrush.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Font.h"
@@ -18,6 +20,12 @@
 #include "FGPipeConnectionComponent.h"
 #include "FGPlayerController.h"
 #include "FGResearchTree.h"
+#include "GameFramework/GameModeBase.h"
+#include "Kismet/GameplayStatics.h"
+#include "SessionSettings/SessionSetting.h"
+#include "SessionSettings/SessionSettingsManager.h"
+#include "Settings/FGUserSetting.h"
+#include "Settings/FGUserSettingApplyType.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Materials/MaterialInstance.h"
 #include "Modules/ModuleManager.h"
@@ -56,11 +64,46 @@ constexpr float TierPerMinute[Tiers] = {1200.f, 2400.f, 6000.f, 15000.f, 30000.f
 constexpr float AttachmentPerMinute = 60000.f;
 const TCHAR *const VanillaFactory = TEXT("/Game/FactoryGame/Buildable/Factory/");
 
+// Our icons (scripts/make-icons.py), or the vanilla Mk.2 pipe's if one is missing.
+UTexture2D *Icon(const FString &Name)
+{
+    if (UTexture2D *Ours = LoadObject<UTexture2D>(nullptr, *FString::Printf(TEXT("/Hyperpipes/Icon_%s.Icon_%s"), *Name, *Name)))
+        return Ours;
+    UE_LOG(LogHyperpipes, Warning, TEXT("Missing icon %s; using the vanilla pipe's"), *Name);
+    UClass *Vanilla = LoadClass<UFGItemDescriptor>(nullptr, *FString::Printf(TEXT("%sPipelineMk2/Desc_PipelineMK2.Desc_PipelineMK2_C"), VanillaFactory));
+    return Vanilla ? UFGItemDescriptor::GetBigIcon(Vanilla) : nullptr;
+}
+
 // Every Hyperpipes buildable class, to its flow limit (m³/s).
 TMap<const UClass *, float> Limits;
 const float *LimitOf(const UObject *Buildable) { return Limits.Find(Buildable->GetClass()); }
 UClass *FluxClass = nullptr;
 bool IsFlux(const UObject *Buildable) { return Buildable && FluxClass && Buildable->GetClass() == FluxClass; }
+
+// Session settings (pause menu > Session Settings), kept in each save: each tier's limit (m³/min), then each Hyper
+// buffer's capacity (m³). A save that never moved a slider stores nothing and takes the defaults.
+constexpr int32 Buffers = 2, SettingCount = Tiers + Buffers;
+const TCHAR *const BufferAssets[Buffers] = {TEXT("Hyperbuffer"), TEXT("HyperbufferIndustrial")};
+constexpr float DefaultSettings[SettingCount] = {1200.f, 2400.f, 6000.f, 15000.f, 30000.f, 60000.f, 400.f, 2400.f};
+constexpr float SettingMin[SettingCount] = {600.f, 600.f, 600.f, 600.f, 600.f, 600.f, 100.f, 100.f};
+// Pipes stop at 60,000, the most measured exact (and the junctions' and pump's own limit).
+constexpr float SettingMax[SettingCount] = {60000.f, 60000.f, 60000.f, 60000.f, 60000.f, 60000.f, 20000.f, 100000.f};
+FString SettingKey(int32 Index)
+{
+    return Index < Tiers ? FString::Printf(TEXT("Hyperpipes.LimitMk%d"), Index + 1) : FString::Printf(TEXT("Hyperpipes.Capacity.%s"), BufferAssets[Index - Tiers]);
+}
+// This save's settings, as last applied.
+float CurrentSettings[SettingCount] = {1200.f, 2400.f, 6000.f, 15000.f, 30000.f, 60000.f, 400.f, 2400.f};
+// Each part's buildable and build menu descriptor class, by asset name, and each tier's research (SetUp).
+TMap<FString, TPair<UClass *, UClass *>> PartClasses;
+UClass *Schematics[Kinds] = {};
+// Each Hyper buffer class, to its capacity (m³).
+TMap<const UClass *, float> Capacities;
+const FFloatProperty *CapacityProperty()
+{
+    static const FFloatProperty *Property = FindFProperty<FFloatProperty>(AFGBuildablePipeReservoir::StaticClass(), TEXT("mStorageCapacity"));
+    return Property;
+}
 
 // More flow needs bigger boxes: a box can't pass more in a tick than it holds (feasibility.md, level runs).
 void Scale(FFluidBox &Box, float Limit, float Volume)
@@ -168,6 +211,22 @@ void KeepPumpLimit(AFGBuildablePipelinePump *Pump)
     Pump->GetFluidBox()->FlowLimit = *Limit;
 }
 
+// Also its capacity from the settings, so a changed one reaches every buffer by its next tick.
+void KeepBufferLimit(AFGBuildablePipeReservoir *Buffer)
+{
+    const float *Limit = LimitOf(Buffer);
+    if (!Limit)
+        return;
+    FFluidBox &Box = *Buffer->GetFluidBox();
+    Box.FlowLimit = *Limit;
+    if (const float *Capacity = Capacities.Find(Buffer->GetClass()))
+    {
+        Box.MaxContent = *Capacity;
+        if (CapacityProperty())
+            CapacityProperty()->SetPropertyValue_InContainer(Buffer, *Capacity);
+    }
+}
+
 // The build gun's materialise effect looks for swap data on the material itself; ours are new instances of the game's
 // pipe material, so each gets a copy of the nearest one up its parent chain (as Hyperbelt's materials do).
 void GiveMaterialsBuildEffects()
@@ -175,7 +234,7 @@ void GiveMaterialsBuildEffects()
     TArray<FString> Paths;
     for (int32 Tier = 1; Tier <= Kinds; ++Tier)
         Paths.Add(FString::Printf(TEXT("/Hyperpipes/MI_HyperpipeMk%d.MI_HyperpipeMk%d"), Tier, Tier));
-    Paths.Append({TEXT("/Hyperpipes/MI_Hyperjunction.MI_Hyperjunction"), TEXT("/Hyperpipes/MI_Hyperpump.MI_Hyperpump"),
+    Paths.Append({TEXT("/Hyperpipes/MI_Hyperjunction.MI_Hyperjunction"), TEXT("/Hyperpipes/MI_HyperjunctionT.MI_HyperjunctionT"), TEXT("/Hyperpipes/MI_Hyperpump.MI_Hyperpump"),
                   TEXT("/Hyperpipes/MI_Hyperlights.MI_Hyperlights")});
     for (const FString &Path : Paths)
     {
@@ -195,8 +254,8 @@ void GiveMaterialsBuildEffects()
     }
 }
 
-// The Hyperjunction's and Hyperpump's look: the game's own mesh with our material (scripts/make-assets.py), and our
-// light bands (scripts/make-lights.py) as a second mesh on it. The game's meshes are not re-imported: they carry eight
+// Our junctions', pump's and buffers' look: the game's own mesh with our material (scripts/make-assets.py; none for the
+// buffers, which keep the game's), and our light bands (scripts/make-lights.py) as a second mesh on it. The game's meshes are not re-imported: they carry eight
 // UV sets, and the pump's material animates its pistons through them.
 struct FLook
 {
@@ -207,43 +266,53 @@ struct FLook
 };
 FLook JunctionLook{TEXT("SM_Pipe_Junction_Cross_01"), TEXT("/Hyperpipes/MI_Hyperjunction.MI_Hyperjunction"),
                    TEXT("/Hyperpipes/SM_HyperjunctionLights.SM_HyperjunctionLights")};
+FLook TJunctionLook{TEXT("SM_PipeJunction_T_01"), TEXT("/Hyperpipes/MI_HyperjunctionT.MI_HyperjunctionT"),
+                    TEXT("/Hyperpipes/SM_HyperjunctionTLights.SM_HyperjunctionTLights")};
 FLook PumpLook{TEXT("SM_PipePumpMk2_01"), TEXT("/Hyperpipes/MI_Hyperpump.MI_Hyperpump"), TEXT("/Hyperpipes/SM_HyperpumpLights.SM_HyperpumpLights")};
+FLook BufferLook{TEXT("SM_FluidContainer_01"), nullptr, TEXT("/Hyperpipes/SM_HyperbufferLights.SM_HyperbufferLights")};
+FLook BufferIndustrialLook{TEXT("SM_IndustrialFluidContainer"), nullptr,
+                           TEXT("/Hyperpipes/SM_HyperbufferIndustrialLights.SM_HyperbufferIndustrialLights")};
+FLook *const Looks[] = {&JunctionLook, &TJunctionLook, &PumpLook, &BufferLook, &BufferIndustrialLook};
 
 void LoadLooks()
 {
-    for (FLook *Look : {&JunctionLook, &PumpLook})
+    for (FLook *Look : Looks)
     {
-        Look->LoadedMaterial = LoadObject<UMaterialInterface>(nullptr, Look->Material);
+        Look->LoadedMaterial = Look->Material ? LoadObject<UMaterialInterface>(nullptr, Look->Material) : nullptr;
         Look->LoadedLights = LoadObject<UStaticMesh>(nullptr, Look->Lights);
-        if (!Look->LoadedMaterial || !Look->LoadedLights)
+        if ((Look->Material && !Look->LoadedMaterial) || !Look->LoadedLights)
         {
-            UE_LOG(LogHyperpipes, Warning, TEXT("%s keeps the vanilla look: %s or %s did not load"), *Look->Mesh.ToString(), Look->Material, Look->Lights);
+            UE_LOG(LogHyperpipes, Warning, TEXT("%s keeps the vanilla look: %s or %s did not load"), *Look->Mesh.ToString(),
+                   Look->Material ? Look->Material : TEXT("-"), Look->Lights);
+            Look->LoadedMaterial = nullptr;
+            Look->LoadedLights = nullptr;
             continue;
         }
-        Look->LoadedMaterial->AddToRoot();
+        if (Look->LoadedMaterial)
+            Look->LoadedMaterial->AddToRoot();
         Look->LoadedLights->AddToRoot();
     }
 }
 
-// Runs as one of our junctions or pumps begins play, before its components do, so its instanced mesh joins the
+// Runs as one of our junctions, pumps or buffers begins play, before its components do, so its instanced mesh joins the
 // instances of our material rather than the game's (instances are grouped by mesh and material).
-void Dress(AFGBuildablePipelineAttachment *Attachment)
+void Dress(AFGBuildable *Attachment)
 {
     if (!LimitOf(Attachment) || IsRunningDedicatedServer())
-        return;
-    const FLook &Look = Attachment->IsA<AFGBuildablePipelinePump>() ? PumpLook : JunctionLook;
-    if (!Look.LoadedMaterial || !Look.LoadedLights)
         return;
     TInlineComponentArray<UStaticMeshComponent *> Meshes(Attachment);
     for (UStaticMeshComponent *Mesh : Meshes)
     {
-        if (!Mesh->GetStaticMesh() || Mesh->GetStaticMesh()->GetFName() != Look.Mesh)
+        FLook *const *Found = Mesh->GetStaticMesh() ? Algo::FindByPredicate(Looks, [Mesh](const FLook *L) { return L->Mesh == Mesh->GetStaticMesh()->GetFName(); }) : nullptr;
+        if (!Found || !(*Found)->LoadedLights)
             continue;
+        const FLook &Look = **Found;
         UFGColoredInstanceMeshProxy *Proxy = Cast<UFGColoredInstanceMeshProxy>(Mesh);
-        const bool Instanced = Proxy && Proxy->mInstanceHandle.IsInstanced();
+        const bool Instanced = Look.LoadedMaterial && Proxy && Proxy->mInstanceHandle.IsInstanced();
         if (Instanced) // already in the game's group: leave it, then rejoin with our material
             Proxy->SetInstanced(false);
-        Mesh->SetMaterial(0, Look.LoadedMaterial);
+        if (Look.LoadedMaterial)
+            Mesh->SetMaterial(0, Look.LoadedMaterial);
         if (Instanced)
         {
             Proxy->mInstanceManager = nullptr;
@@ -264,7 +333,7 @@ void Dress(AFGBuildablePipelineAttachment *Attachment)
         return;
     }
     static bool Warned = false;
-    UE_CLOG(!Warned, LogHyperpipes, Warning, TEXT("%s keeps the vanilla look: no %s mesh found"), *Attachment->GetName(), *Look.Mesh.ToString());
+    UE_CLOG(!Warned, LogHyperpipes, Warning, TEXT("%s keeps the vanilla look: none of our looks' meshes found"), *Attachment->GetName());
     Warned = true;
 }
 
@@ -291,6 +360,24 @@ TArray<FItemAmount> Items(std::initializer_list<TPair<const TCHAR *, int32>> Lis
             UE_LOG(LogHyperpipes, Error, TEXT("No such item: %s; left out of a Hyperpipes cost"), Name);
     }
     return Result;
+}
+
+FText Number(float Value) { return FText::AsNumber(FMath::RoundToInt(Value)); }
+FText PipeInfo(float PerMinute)
+{
+    return FText::Format(NSLOCTEXT("Hyperpipes", "PipeInfo", "Carries up to {0} m³ of fluid per minute.\nUsed to transport fluids."), Number(PerMinute));
+}
+FText TierName(int32 Tier) { return FText::Format(NSLOCTEXT("Hyperpipes", "PipeName", "Hyperpipe Mk.{0}"), Tier + 1); }
+FText ResearchInfo(int32 Tier, float PerMinute)
+{
+    return Tier == 0 ? FText::Format(NSLOCTEXT("Hyperpipes", "ResearchFirst", "Unlocks the {0} (up to {1} m³ per minute), the Hyperjunction and T-Junction, the Hyperpump and the Hyper Fluid Buffers."),
+                                     TierName(Tier), Number(PerMinute))
+                     : FText::Format(NSLOCTEXT("Hyperpipes", "ResearchInfo", "Unlocks the {0}: up to {1} m³ of fluid per minute."), TierName(Tier), Number(PerMinute));
+}
+FText BufferInfo(int32 Buffer, float Capacity)
+{
+    return Buffer == 0 ? FText::Format(NSLOCTEXT("Hyperpipes", "BufferInfo", "Holds {0} m³ of fluid and fills or drains at up to 60,000 m³ per minute."), Number(Capacity))
+                       : FText::Format(NSLOCTEXT("Hyperpipes", "IndustrialBufferInfo", "Holds {0} m³ of fluid and fills or drains at up to 60,000 m³ per minute."), Number(Capacity));
 }
 
 UClass *Load(const FString &Asset) { return LoadClass<UObject>(nullptr, *FString::Printf(TEXT("/Hyperpipes/%s.%s_C"), *Asset, *Asset)); }
@@ -321,7 +408,6 @@ void SetUp()
     struct FPart
     {
         FString Asset;
-        const TCHAR *VanillaDescriptor;
         FText Name, Description;
         float PerMinute;
         TArray<FItemAmount> Cost;
@@ -329,22 +415,30 @@ void SetUp()
     };
     TArray<FPart> Parts;
     for (int32 Tier = 0; Tier < Tiers; ++Tier)
-        Parts.Add({FString::Printf(TEXT("HyperpipeMk%d"), Tier + 1), TEXT("PipelineMk2/Desc_PipelineMK2"),
-                   FText::Format(NSLOCTEXT("Hyperpipes", "PipeName", "Hyperpipe Mk.{0}"), Tier + 1),
-                   FText::Format(NSLOCTEXT("Hyperpipes", "PipeInfo", "Carries up to {0} m³ of fluid per minute.\nUsed to transport fluids."),
-                                 FText::AsNumber(FMath::RoundToInt(TierPerMinute[Tier]))),
+        Parts.Add({FString::Printf(TEXT("HyperpipeMk%d"), Tier + 1), 
+                   TierName(Tier), PipeInfo(TierPerMinute[Tier]),
                    TierPerMinute[Tier], Build[Tier], Tier});
     // A new Flux pipe runs at Mk.1's limit until a limit is typed in (AHyperpipesSubsystem::Place).
-    Parts.Add({TEXT("HyperpipeMk7"), TEXT("PipelineMk2/Desc_PipelineMK2"), NSLOCTEXT("Hyperpipes", "FluxName", "Hyperpipe Flux"),
+    Parts.Add({TEXT("HyperpipeMk7"), NSLOCTEXT("Hyperpipes", "FluxName", "Hyperpipe Flux"),
                FText::Format(NSLOCTEXT("Hyperpipes", "FluxInfo", "Carries up to {0} m³ of fluid per minute, at the limit you set: use it to set the limit of its whole run."),
                              FText::AsNumber(int32(FluxMaxPerMinute))),
                TierPerMinute[0], Build[Tiers], Tiers});
-    Parts.Add({TEXT("Hyperjunction"), TEXT("PipeJunction/Desc_PipelineJunction_Cross"), NSLOCTEXT("Hyperpipes", "JunctionName", "Hyperjunction"),
+    Parts.Add({TEXT("Hyperjunction"), NSLOCTEXT("Hyperpipes", "JunctionName", "Hyperjunction"),
                NSLOCTEXT("Hyperpipes", "JunctionInfo", "Joins or splits Hyperpipes without slowing them down, up to 60,000 m³ per minute."),
                AttachmentPerMinute, Items({{TEXT("AluminumPlate"), 4}, {TEXT("Plastic"), 4}}), 0});
-    Parts.Add({TEXT("Hyperpump"), TEXT("PipePumpMk2/Desc_PipelinePumpMK2"), NSLOCTEXT("Hyperpipes", "PumpName", "Hyperpump"),
+    Parts.Add({TEXT("HyperjunctionT"), NSLOCTEXT("Hyperpipes", "TJunctionName", "Hyper T-Junction"),
+               NSLOCTEXT("Hyperpipes", "TJunctionInfo", "Joins or splits Hyperpipes three ways without slowing them down, up to 60,000 m³ per minute."),
+               AttachmentPerMinute, Items({{TEXT("AluminumPlate"), 3}, {TEXT("Plastic"), 3}}), 0});
+    Parts.Add({TEXT("Hyperpump"), NSLOCTEXT("Hyperpipes", "PumpName", "Hyperpump"),
                NSLOCTEXT("Hyperpipes", "PumpInfo", "Lifts fluid up to 50 m, as a Pipeline Pump Mk.2, at up to 60,000 m³ per minute."),
                AttachmentPerMinute, Items({{TEXT("AluminumPlate"), 4}, {TEXT("MotorLightweight"), 1}, {TEXT("Computer"), 1}}), 0});
+    // The game's buffers fill and drain at their own limit, whatever pipes feed them; these take the fastest tier's.
+    Parts.Add({TEXT("Hyperbuffer"), NSLOCTEXT("Hyperpipes", "BufferName", "Hyper Fluid Buffer"),
+               BufferInfo(0, DefaultSettings[Tiers]),
+               AttachmentPerMinute, Items({{TEXT("AluminumPlate"), 10}, {TEXT("Plastic"), 10}}), 0});
+    Parts.Add({TEXT("HyperbufferIndustrial"), NSLOCTEXT("Hyperpipes", "IndustrialBufferName", "Hyper Industrial Fluid Buffer"),
+               BufferInfo(1, DefaultSettings[Tiers + 1]),
+               AttachmentPerMinute, Items({{TEXT("AluminumPlate"), 20}, {TEXT("Plastic"), 20}, {TEXT("Computer"), 2}}), 0});
 
     UHyperpipesUnlock *Unlocks[Kinds] = {};
     for (int32 Tier = 0; Tier < Kinds; ++Tier)
@@ -356,24 +450,21 @@ void SetUp()
             continue;
         }
         Schematic->AddToRoot();
+        Schematics[Tier] = Schematic;
         Unlocks[Tier] = Cast<UHyperpipesUnlock>(UFGSchematic::GetUnlocks(Schematic)[0]);
-        UClass *Icon = LoadClass<UFGItemDescriptor>(nullptr, *FString::Printf(TEXT("%sPipelineMk2/Desc_PipelineMK2.Desc_PipelineMK2_C"), VanillaFactory));
         Schematic->GetDefaultObject<UHyperpipesSchematic>()->Setup(
             Parts[Tier].Name,
-            Tier == 0 ? FText::Format(NSLOCTEXT("Hyperpipes", "ResearchFirst", "Unlocks the {0} (up to {1} m³ per minute), the Hyperjunction and the Hyperpump."),
-                                      Parts[Tier].Name, FText::AsNumber(FMath::RoundToInt(TierPerMinute[Tier])))
-                  : Tier == Tiers ? FText::Format(NSLOCTEXT("Hyperpipes", "ResearchFlux", "Unlocks the {0}: you set each run's limit, up to {1} m³ per minute."),
-                                                  Parts[Tier].Name, FText::AsNumber(int32(FluxMaxPerMinute)))
-                      : FText::Format(NSLOCTEXT("Hyperpipes", "ResearchInfo", "Unlocks the {0}: up to {1} m³ of fluid per minute."), Parts[Tier].Name,
-                                      FText::AsNumber(FMath::RoundToInt(TierPerMinute[Tier]))),
-            Research[Tier], Icon ? UFGItemDescriptor::GetBigIcon(Icon) : nullptr);
+            Tier == Tiers ? FText::Format(NSLOCTEXT("Hyperpipes", "ResearchFlux", "Unlocks the {0}: you set each run's limit, up to {1} m³ per minute."),
+                                          Parts[Tier].Name, FText::AsNumber(int32(FluxMaxPerMinute)))
+                          : ResearchInfo(Tier, TierPerMinute[Tier]),
+            Research[Tier], Icon(Parts[Tier].Asset));
     }
     for (int32 Order = 0; Order < Parts.Num(); ++Order)
     {
         const FPart &Part = Parts[Order];
         UClass *Buildable = Load(TEXT("Build_") + Part.Asset), *Descriptor = Load(TEXT("Desc_") + Part.Asset), *Recipe = Load(TEXT("Recipe_") + Part.Asset);
-        const FString VanillaName = FPaths::GetCleanFilename(Part.VanillaDescriptor);
-        UClass *VanillaDescriptor = LoadClass<UFGItemDescriptor>(nullptr, *FString::Printf(TEXT("%s%s.%s_C"), VanillaFactory, Part.VanillaDescriptor, *VanillaName));
+        // Every part goes in the build menu where the Mk.2 pipe is, in our own section after it.
+        UClass *VanillaDescriptor = LoadClass<UFGItemDescriptor>(nullptr, *FString::Printf(TEXT("%sPipelineMk2/Desc_PipelineMK2.Desc_PipelineMK2_C"), VanillaFactory));
         if (!Buildable || !Descriptor || !Recipe || !Unlocks[Part.Research])
         {
             UE_LOG(LogHyperpipes, Error, TEXT("Could not load %s; it will not be buildable"), *Part.Asset);
@@ -382,6 +473,7 @@ void SetUp()
         // Keep them loaded: an unreferenced Blueprint class is collected between worlds and comes back vanilla.
         for (UClass *Class : {Buildable, Descriptor, Recipe})
             Class->AddToRoot();
+        PartClasses.Add(Part.Asset, {Buildable, Descriptor});
         const float Limit = Part.PerMinute / 60.f;
         Limits.Add(Buildable, Limit);
         UObject *Defaults = Buildable->GetDefaultObject();
@@ -397,25 +489,88 @@ void SetUp()
         SetText(Defaults, TEXT("mDisplayName"), Part.Name);
         SetText(Defaults, TEXT("mDescription"), Part.Description);
         Descriptor->GetDefaultObject<UHyperpipesDescriptor>()->Setup(Buildable, VanillaDescriptor ? VanillaDescriptor->GetDefaultObject() : nullptr,
-                                                                     Part.Name, Part.Description, Order + 1);
+                                                                     Part.Name, Part.Description, Order + 1, Icon(Part.Asset));
         Recipe->GetDefaultObject<UHyperpipesRecipe>()->Setup(Descriptor, Part.Cost);
         Unlocks[Part.Research]->Add(Recipe);
         UE_LOG(LogHyperpipes, Display, TEXT("%s: %.0f m³/min"), *Part.Name.ToString(), Part.PerMinute);
     }
 }
+
+// Settings onto the classes (limits, capacities, descriptions), then onto World's tier pipes; buffers take theirs on
+// their next tick (KeepBufferLimit). Flux pipes keep their own limits.
+void ApplySettings(const float (&Wanted)[SettingCount], UWorld *World)
+{
+    for (int32 Index = 0; Index < SettingCount; ++Index)
+    {
+        const float Step = Index < Tiers ? 100.f : 10.f;
+        CurrentSettings[Index] = FMath::Clamp(FMath::RoundToFloat(Wanted[Index] / Step) * Step, SettingMin[Index], SettingMax[Index]);
+    }
+    for (int32 Tier = 0; Tier < Tiers; ++Tier)
+        if (const TPair<UClass *, UClass *> *Classes = PartClasses.Find(FString::Printf(TEXT("HyperpipeMk%d"), Tier + 1)))
+        {
+            const float Limit = CurrentSettings[Tier] / 60.f;
+            Limits.Add(Classes->Key, Limit);
+            Classes->Key->GetDefaultObject<AFGBuildablePipeline>()->mFlowLimit = Limit;
+            SetText(Classes->Key->GetDefaultObject(), TEXT("mDescription"), PipeInfo(CurrentSettings[Tier]));
+            Classes->Value->GetDefaultObject<UHyperpipesDescriptor>()->SetDescription(PipeInfo(CurrentSettings[Tier]));
+            if (Schematics[Tier])
+                Schematics[Tier]->GetDefaultObject<UHyperpipesSchematic>()->SetDescription(ResearchInfo(Tier, CurrentSettings[Tier]));
+        }
+    for (int32 Buffer = 0; Buffer < Buffers; ++Buffer)
+        if (const TPair<UClass *, UClass *> *Classes = PartClasses.Find(BufferAssets[Buffer]))
+        {
+            const float Capacity = CurrentSettings[Tiers + Buffer];
+            Capacities.Add(Classes->Key, Capacity);
+            if (CapacityProperty())
+                CapacityProperty()->SetPropertyValue_InContainer(Classes->Key->GetDefaultObject(), Capacity);
+            SetText(Classes->Key->GetDefaultObject(), TEXT("mDescription"), BufferInfo(Buffer, Capacity));
+            Classes->Value->GetDefaultObject<UHyperpipesDescriptor>()->SetDescription(BufferInfo(Buffer, Capacity));
+        }
+    if (World)
+        for (TActorIterator<AFGBuildablePipeline> It(World); It; ++It)
+            if (const float *Limit = IsFlux(*It) ? nullptr : LimitOf(*It))
+                ApplyLimit(*It, *Limit);
+    UE_LOG(LogHyperpipes, Display, TEXT("Settings: Mk.1-6 %.0f %.0f %.0f %.0f %.0f %.0f m³/min, buffers %.0f and %.0f m³"), CurrentSettings[0], CurrentSettings[1],
+           CurrentSettings[2], CurrentSettings[3], CurrentSettings[4], CurrentSettings[5], CurrentSettings[6], CurrentSettings[7]);
+}
+
+float SettingValue(const FVariant &Value, const FString &Key, float Default)
+{
+    switch (Value.GetType())
+    {
+    case EVariantTypes::Float: return Value.GetValue<float>();
+    case EVariantTypes::Double: return float(Value.GetValue<double>());
+    case EVariantTypes::Int32: return float(Value.GetValue<int32>());
+    default: UE_LOG(LogHyperpipes, Warning, TEXT("%s has an unexpected value type; using the default"), *Key);
+    }
+    return Default;
+}
+
+// A setting from the game mode's options, where SML keeps the save's session settings
+// ("?SessionSettings=Id=Value,Id=Value"); missing means the default (as Hyperbelt reads its own).
+float SettingFromOptions(const FString &Options, const FString &Key, float Default)
+{
+    const FString Prefix = Key + TEXT("=");
+    TArray<FString> Entries;
+    UGameplayStatics::ParseOption(Options, USessionSettingsManager::SessionSettingsOption).ParseIntoArray(Entries, TEXT(","));
+    for (const FString &Entry : Entries)
+        if (Entry.StartsWith(Prefix))
+            return SettingValue(USessionSettingsManager::StringToVariant(Entry.RightChop(Prefix.Len())), Key, Default);
+    return Default;
+}
 } // namespace
 
-void UHyperpipesDescriptor::Setup(UClass *Buildable, const UObject *VanillaDescriptor, const FText &Name, const FText &Description, int32 Order)
+void UHyperpipesDescriptor::Setup(UClass *Buildable, const UObject *VanillaDescriptor, const FText &Name, const FText &Description, int32 Order, UTexture2D *Icon)
 {
+    mSmallIcon = mPersistentBigIcon = Icon;
     mBuildableClass = Buildable;
     mUseDisplayNameAndDescription = true;
     mDisplayName = Name;
     mDescription = Description;
     if (!VanillaDescriptor)
         return;
-    // The vanilla part's icons and build menu place, then into our own section just after its vanilla one.
-    // ponytail: vanilla icons until the tiers get their own.
-    for (const TCHAR *Property : {TEXT("mCategory"), TEXT("mSubCategories"), TEXT("mMenuPriority"), TEXT("mSmallIcon"), TEXT("mPersistentBigIcon")})
+    // The vanilla part's build menu place, then into our own section just after its vanilla one.
+    for (const TCHAR *Property : {TEXT("mCategory"), TEXT("mSubCategories"), TEXT("mMenuPriority")})
         CopyProperty(UFGItemDescriptor::StaticClass(), Property, VanillaDescriptor, this);
     mMenuPriority = Order;
     if (!mSubCategories.IsEmpty() && mSubCategories[0])
@@ -464,10 +619,46 @@ UHyperpipesGameInstanceModule::UHyperpipesGameInstanceModule()
 
 void UHyperpipesGameInstanceModule::DispatchLifecycleEvent(ELifecyclePhase Phase)
 {
+    if (Phase == ELifecyclePhase::INITIALIZATION)
+        // One slider per setting under pause menu > Session Settings (and on the new game screen); SML stores them in
+        // the save. Registered by Super below.
+        for (int32 Index = 0; Index < SettingCount; ++Index)
+        {
+            auto *Setting = NewObject<USMLSessionSetting>(this, *FString::Printf(TEXT("Setting%d"), Index));
+            Setting->StrId = SettingKey(Index);
+            Setting->DisplayName = Index < Tiers ? FText::Format(NSLOCTEXT("Hyperpipes", "LimitName", "Mk.{0} pipe flow (m³ per minute)"), Index + 1)
+                                   : Index == Tiers ? NSLOCTEXT("Hyperpipes", "BufferCapacityName", "Hyper Fluid Buffer capacity (m³)")
+                                                    : NSLOCTEXT("Hyperpipes", "IndustrialCapacityName", "Hyper Industrial Fluid Buffer capacity (m³)");
+            Setting->ToolTip = Index < Tiers ? NSLOCTEXT("Hyperpipes", "LimitTip",
+                                                         "How much fluid this tier carries per minute in this save, rounded to the nearest 100. Applies to every "
+                                                         "pipe of the tier straight away. Hyperjunctions, the Hyperpump and the Hyper buffers take up to 60,000.")
+                                             : NSLOCTEXT("Hyperpipes", "CapacityTip",
+                                                         "How much fluid each of these buffers holds in this save, rounded to the nearest 10. Applies to every one "
+                                                         "straight away; lowering it spills whatever no longer fits.");
+            Setting->WidgetsToCreate = {FSettingsWidgetLocationDescriptor(UHyperpipesSettingsCategory::StaticClass(),
+                                                                          UHyperpipesSettingsCategory::StaticClass(), nullptr, float(Index))};
+            Setting->ApplyType = UFGUserSettingApplyType::StaticClass();
+            auto *Slider = NewObject<UFGUserSetting_Slider>(Setting);
+            Slider->MinValue = Slider->MinDisplayValue = SettingMin[Index];
+            Slider->MaxValue = Slider->MaxDisplayValue = SettingMax[Index];
+            Slider->MaxFractionalDigits = 0;
+            Slider->DefaultSliderValue = DefaultSettings[Index];
+            Setting->ValueSelector = Slider;
+            SessionSettings.Add(Setting);
+        }
     Super::DispatchLifecycleEvent(Phase);
     if (Phase != ELifecyclePhase::INITIALIZATION)
         return;
     SetUp();
+    ApplySettings(DefaultSettings, nullptr);
+    // Every time a world's game mode starts (the server's; clients get the host's from AHyperpipesSubsystem): this save's
+    // settings, before its pipes start moving fluid.
+    FGameModeEvents::GameModeInitializedEvent.AddWeakLambda(this, [](AGameModeBase *GameMode) {
+        float Values[SettingCount];
+        for (int32 Index = 0; Index < SettingCount; ++Index)
+            Values[Index] = SettingFromOptions(GameMode->OptionsString, SettingKey(Index), DefaultSettings[Index]);
+        ApplySettings(Values, GameMode->GetWorld());
+    });
 #if !WITH_EDITOR
     GiveMaterialsBuildEffects();
     LoadLooks();
@@ -502,6 +693,13 @@ void UHyperpipesGameInstanceModule::DispatchLifecycleEvent(ELifecyclePhase Phase
                                        if (const float *Limit = LimitOf(Attachment))
                                            Scale(*Attachment->GetFluidBox(), *Limit, AttachmentVolume(Attachment));
                                    });
+    SUBSCRIBE_METHOD_VIRTUAL(AFGBuildablePipeReservoir::BeginPlay, GetMutableDefault<AFGBuildablePipeReservoir>(),
+                             [](TCallScope<void (*)(AFGBuildablePipeReservoir *)> &, AFGBuildablePipeReservoir *Buffer) { Dress(Buffer); });
+    // Buffers: our limit after BeginPlay and after each tick, in case the game puts its own back (as the pump does).
+    SUBSCRIBE_METHOD_VIRTUAL_AFTER(AFGBuildablePipeReservoir::BeginPlay, GetMutableDefault<AFGBuildablePipeReservoir>(),
+                                   [](AFGBuildablePipeReservoir *Buffer) { KeepBufferLimit(Buffer); });
+    SUBSCRIBE_METHOD_VIRTUAL_AFTER(AFGBuildablePipeReservoir::Factory_Tick, GetMutableDefault<AFGBuildablePipeReservoir>(),
+                                   [](AFGBuildablePipeReservoir *Buffer, float) { KeepBufferLimit(Buffer); });
     SUBSCRIBE_METHOD_VIRTUAL_AFTER(AFGBuildablePipelinePump::Factory_Tick, GetMutableDefault<AFGBuildablePipelinePump>(),
                                    [](AFGBuildablePipelinePump *Pump, float) { KeepPumpLimit(Pump); });
 #endif
@@ -521,11 +719,11 @@ void UHyperpipesWorldModule::DispatchLifecycleEvent(ELifecyclePhase Phase)
         if (UClass *Tree = Load(TEXT("ResearchTree_Hyperpipes")))
         {
             mResearchTrees.AddUnique(Tree);
-            if (UClass *Icon = LoadClass<UFGItemDescriptor>(nullptr, *FString::Printf(TEXT("%sPipelineMk2/Desc_PipelineMK2.Desc_PipelineMK2_C"), VanillaFactory)))
+            if (UTexture2D *TreeIcon = Icon(TEXT("HyperpipesResearch")))
                 if (auto *Brush = FindFProperty<FStructProperty>(UFGResearchTree::StaticClass(), TEXT("mResearchTreeIcon")))
                 {
                     FSlateBrush *Value = Brush->ContainerPtrToValuePtr<FSlateBrush>(Tree->GetDefaultObject());
-                    Value->SetResourceObject(UFGItemDescriptor::GetBigIcon(Icon));
+                    Value->SetResourceObject(TreeIcon);
                     Value->ImageSize = FVector2D(256.f, 256.f);
                 }
         }
@@ -554,6 +752,7 @@ void AHyperpipesSubsystem::GetLifetimeReplicatedProps(TArray<FLifetimeProperty> 
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(AHyperpipesSubsystem, Shown);
+    DOREPLIFETIME(AHyperpipesSubsystem, Settings);
 }
 
 void AHyperpipesSubsystem::BeginPlay()
@@ -563,6 +762,10 @@ void AHyperpipesSubsystem::BeginPlay()
         return;
     if (AFGBuildableSubsystem *Buildables = AFGBuildableSubsystem::Get(GetWorld()))
         Buildables->BuildableConstructedGlobalDelegate.AddDynamic(this, &AHyperpipesSubsystem::OnBuilt);
+    if (USessionSettingsManager *Manager = GetWorld()->GetSubsystem<USessionSettingsManager>())
+        for (int32 Index = 0; Index < SettingCount; ++Index)
+            Manager->SubscribeToOptionUpdate(SettingKey(Index), FOnOptionUpdated::CreateUObject(this, &AHyperpipesSubsystem::OnSetting));
+    Settings = TArray<float>(CurrentSettings, SettingCount);
     Records.RemoveAll([](const FHyperpipesRecord &Record) { return !IsValid(Record.Pipe); });
     for (TActorIterator<AFGBuildablePipeline> It(GetWorld()); It; ++It)
         if (const float *Known = Find(*It)) // a pipe that began play before the saved records were read has Mk.1's limit
@@ -571,6 +774,31 @@ void AHyperpipesSubsystem::BeginPlay()
             Place(*It);
     Publish();
     UE_LOG(LogHyperpipes, Display, TEXT("%d Flux pipes on record"), Records.Num());
+}
+
+void AHyperpipesSubsystem::OnSetting(FString Id, FVariant Value)
+{
+    for (int32 Index = 0; Index < SettingCount; ++Index)
+        if (Id == SettingKey(Index))
+            CurrentSettings[Index] = SettingValue(Value, Id, CurrentSettings[Index]);
+    // A dragged slider reports many values a second: each change restarts the timer, so a burst applies once.
+    GetWorldTimerManager().SetTimer(SettingsTimer, FTimerDelegate::CreateWeakLambda(this, [this] {
+        float Values[SettingCount];
+        FMemory::Memcpy(Values, CurrentSettings, sizeof(Values));
+        ApplySettings(Values, GetWorld());
+        Settings = TArray<float>(CurrentSettings, SettingCount);
+    }), 0.25f, false);
+}
+
+// Clients: the host's settings.
+void AHyperpipesSubsystem::OnRep_Settings()
+{
+    if (Settings.Num() != SettingCount)
+        return;
+    float Values[SettingCount];
+    for (int32 Index = 0; Index < SettingCount; ++Index)
+        Values[Index] = Settings[Index];
+    ApplySettings(Values, GetWorld());
 }
 
 void AHyperpipesSubsystem::PreSaveGame_Implementation(int32, int32)

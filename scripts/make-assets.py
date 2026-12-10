@@ -25,7 +25,9 @@ def blueprint(name, parent_class):
 
 
 PARTS = [("HyperpipeMk%d" % tier, "PipelineMk2/Build_PipelineMK2") for tier in TIERS] + [
-    ("Hyperjunction", "PipeJunction/Build_PipelineJunction_Cross"), ("Hyperpump", "PipePumpMk2/Build_PipelinePumpMK2")]
+    ("Hyperjunction", "PipeJunction/Build_PipelineJunction_Cross"), ("HyperjunctionT", "PipeJunction/Build_PipelineJunction_T"),
+    ("Hyperpump", "PipePumpMk2/Build_PipelinePumpMK2"), ("Hyperbuffer", "StorageTank/Build_PipeStorageTank"),
+    ("HyperbufferIndustrial", "IndustrialFluidContainer/Build_IndustrialTank")]
 for name, parent in PARTS:
     blueprint("Build_" + name, unreal.EditorAssetLibrary.load_blueprint_class(base + parent))
     blueprint("Desc_" + name, unreal.load_class(None, "/Script/Hyperpipes.HyperpipesDescriptor"))
@@ -77,7 +79,9 @@ for tier in TIERS:
 # Hyperjunction and Hyperpump: the game's own meshes keep their eight UV sets (the pump's material animates its pistons
 # through them), so they are not re-imported. Hyperpipes.cpp gives them these materials, child instances of the game's
 # own with our textures (scripts/make-textures.py), and attaches our light bands (scripts/make-lights.py) to each.
-ACCENT_GLOW = unreal.LinearColor(0.45, 0.2, 1.0, 1.0)  # the accent violet; glow kept at or below 1 (brighter washes out)
+ACCENT_GLOW = unreal.LinearColor(1.25, 1.3, 1.5, 1.0)  # the accent white, a little past 1 so it blooms softly (violet washed out above 1)
+# The game's junction material multiplies that by "Emissive Strenght" (3 in vanilla): at 3 the white read as paint by day.
+GLOW_STRENGTH = {"Emissive Strenght": 12.0}
 mesh_options = unreal.FbxImportUI()
 mesh_options.import_mesh = True
 mesh_options.import_as_skeletal = False
@@ -108,7 +112,7 @@ def load(name):
     return asset
 
 
-def material_instance(name, parent_path, textures, vectors):
+def material_instance(name, parent_path, textures, vectors, scalars={}):
     parent = unreal.EditorAssetLibrary.load_asset(base + parent_path)
     if parent is None:
         raise RuntimeError("Missing the game's " + parent_path)
@@ -119,7 +123,12 @@ def material_instance(name, parent_path, textures, vectors):
         L.set_material_instance_texture_parameter_value(material, parameter, load(texture))
     for parameter, colour in vectors.items():
         L.set_material_instance_vector_parameter_value(material, parameter, colour)
+    for parameter, value in scalars.items():
+        L.set_material_instance_scalar_parameter_value(material, parameter, value)
     L.update_material_instance(material)
+    for parameter, value in scalars.items():
+        if abs(L.get_material_instance_scalar_parameter_value(material, parameter) - value) > 1e-3:
+            raise RuntimeError("%s did not take %s" % (name, parameter))
     for parameter, texture in textures.items():
         if L.get_material_instance_texture_parameter_value(material, parameter) != load(texture):
             raise RuntimeError("%s did not take texture %s" % (name, parameter))
@@ -132,8 +141,8 @@ def material_instance(name, parent_path, textures, vectors):
     return material
 
 
-LIGHT_MESHES = ("SM_HyperjunctionLights", "SM_HyperpumpLights")
-TEXTURES = ["T_Hyperjunction_BC", "T_Hyperjunction_Refl", "T_Hyperpump_BC", "T_Hyperpump_Refl", "T_Hyperlights_BC",
+LIGHT_MESHES = ("SM_HyperjunctionLights", "SM_HyperjunctionTLights", "SM_HyperpumpLights", "SM_HyperbufferLights", "SM_HyperbufferIndustrialLights")
+TEXTURES = ["T_Hyperjunction_BC", "T_Hyperjunction_Refl", "T_HyperjunctionT_BC", "T_HyperjunctionT_Refl", "T_HyperjunctionT_AOMasks", "T_Hyperpump_BC", "T_Hyperpump_Refl", "T_Hyperlights_BC",
             "T_Hyperlights_Refl", "T_Hyperlights_AOMasks", "T_Hyperlights_N"]
 tools.import_asset_tasks([import_task(name + ".obj", mesh_options, unreal.FbxFactory()) for name in LIGHT_MESHES]
                          + [import_task(name + ".png") for name in TEXTURES])
@@ -147,17 +156,21 @@ for name in TEXTURES:
         texture.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP)
     if name.startswith("T_Hyperlights"):
         texture.set_editor_property("filter", unreal.TextureFilter.TF_NEAREST)  # 16 px bands: keep their edges hard
+    texture.set_editor_property("never_stream", True)  # else the first one placed shows blurry low mips for a moment
     unreal.EditorAssetLibrary.save_loaded_asset(texture)
 material_instance("MI_Hyperjunction", "PipeJunction/Material/MI_PipeJunction",
-                  {"Albedo": "T_Hyperjunction_BC", "ReflectionMap": "T_Hyperjunction_Refl"}, {"Emissive Color": ACCENT_GLOW})
+                  {"Albedo": "T_Hyperjunction_BC", "ReflectionMap": "T_Hyperjunction_Refl"}, {"Emissive Color": ACCENT_GLOW}, GLOW_STRENGTH)
+material_instance("MI_HyperjunctionT", "PipeJunction/Material/MI_PipeJunction_T",
+                  {"Albedo": "T_HyperjunctionT_BC", "ReflectionMap": "T_HyperjunctionT_Refl", "AOMasks": "T_HyperjunctionT_AOMasks"}, {"Emissive Color": ACCENT_GLOW}, GLOW_STRENGTH)
 material_instance("MI_Hyperpump", "PipePumpMk2/Material/MI_Pump_MK2",
                   {"Albedo": "T_Hyperpump_BC", "Relf": "T_Hyperpump_Refl"}, {"LiquidColor": ACCENT_GLOW})
 lights = material_instance("MI_Hyperlights", "PipeJunction/Material/MI_PipeJunction",
                            {"Albedo": "T_Hyperlights_BC", "ReflectionMap": "T_Hyperlights_Refl", "AOMasks": "T_Hyperlights_AOMasks",
-                            "Normal": "T_Hyperlights_N"}, {"Emissive Color": ACCENT_GLOW})
-for name, low, high in (("SM_HyperjunctionLights", 120, 140), ("SM_HyperpumpLights", 240, 260)):
+                            "Normal": "T_Hyperlights_N"}, {"Emissive Color": ACCENT_GLOW}, GLOW_STRENGTH)
+for name, low, high in (("SM_HyperjunctionLights", 120, 140), ("SM_HyperjunctionTLights", 120, 140), ("SM_HyperpumpLights", 240, 260),
+                        ("SM_HyperbufferLights", 200, 220), ("SM_HyperbufferIndustrialLights", 575, 595)):
     mesh = load(name)
-    extent = mesh.get_bounds().box_extent  # half the bands' span along X: junction 129 cm, pump 250 cm
+    extent = mesh.get_bounds().box_extent  # half the bands' span along X: junction 129 cm, pump 250 cm, buffers 210 and 584 cm
     if not low < extent.x < high:
         raise RuntimeError("%s was imported with the wrong size or axes: %s" % (name, extent))
     if len(mesh.static_materials) != 1:
@@ -165,6 +178,23 @@ for name, low, high in (("SM_HyperjunctionLights", 120, 140), ("SM_HyperpumpLigh
     mesh.set_material(0, lights)
     if not unreal.EditorAssetLibrary.save_loaded_asset(mesh):
         raise RuntimeError("Could not save " + name)
+
+# Build menu, research and MAM icons, rendered by scripts/make-icons.py into assets/icons (committed: the build box
+# renders them with Blender, which the build does not need). Hyperpipes.cpp loads them by name.
+ICONS = ["HyperpipeMk%d" % tier for tier in TIERS] + ["Hyperjunction", "HyperjunctionT", "Hyperpump", "Hyperbuffer", "HyperbufferIndustrial", "HyperpipesResearch"]
+icon_dir = Path(__file__).resolve().parents[1] / "assets" / "icons"
+icon_tasks = []
+for name in ICONS:
+    task = import_task("Icon_%s.png" % name)
+    task.filename = str(icon_dir / ("Icon_%s.png" % name))
+    icon_tasks.append(task)
+tools.import_asset_tasks(icon_tasks)
+for name in ICONS:
+    icon = load("Icon_" + name)
+    icon.set_editor_property("lod_group", unreal.TextureGroup.TEXTUREGROUP_UI)
+    icon.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_EDITOR_ICON)
+    icon.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS)
+    unreal.EditorAssetLibrary.save_loaded_asset(icon)
 
 # The MAM research tree: one column, Mk.1 at the top, each leading to the next. The node data is a Blueprint struct,
 # so it is filled in from text with the game's own field names (as Hyperbelt's make-assets.py).

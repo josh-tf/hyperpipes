@@ -11,15 +11,26 @@
 #include "Module/GameWorldModule.h"
 #include "Resources/FGBuildingDescriptor.h"
 #include "Unlocks/FGUnlockRecipe.h"
+#include "Settings/FGUserSettingCategory.h"
 #include "Hyperpipes.generated.h"
 
 /** Build menu entry; one Blueprint child per part (scripts/make-assets.py). Filled in at startup. */
+/** Heading of the per-save settings (pause menu > Session Settings). */
+UCLASS()
+class HYPERPIPES_API UHyperpipesSettingsCategory : public UFGUserSettingCategory
+{
+    GENERATED_BODY()
+  public:
+    UHyperpipesSettingsCategory() { mDisplayName = NSLOCTEXT("Hyperpipes", "SettingsCategory", "Hyperpipes"); }
+};
+
 UCLASS(Blueprintable)
 class HYPERPIPES_API UHyperpipesDescriptor : public UFGBuildingDescriptor
 {
     GENERATED_BODY()
   public:
-    void Setup(UClass *Buildable, const UObject *VanillaDescriptor, const FText &Name, const FText &Description, int32 Order);
+    void Setup(UClass *Buildable, const UObject *VanillaDescriptor, const FText &Name, const FText &Description, int32 Order, UTexture2D *Icon);
+    void SetDescription(const FText &Description) { mDescription = Description; }
 };
 
 /** The build menu's Hyperpipes section, just after the vanilla Pipelines one. */
@@ -62,6 +73,7 @@ class HYPERPIPES_API UHyperpipesSchematic : public UFGSchematic
   public:
     UHyperpipesSchematic();
     void Setup(const FText &Name, const FText &Description, const TArray<FItemAmount> &Cost, UTexture2D *Icon);
+    void SetDescription(const FText &Description) { mDescription = Description; }
 };
 
 UCLASS()
@@ -120,6 +132,11 @@ class HYPERPIPES_API AHyperpipesSubsystem : public AModSubsystem, public IFGSave
     void OnBuilt(class AFGBuildable *Buildable);
     UFUNCTION()
     void OnRep_Shown();
+    UFUNCTION()
+    void OnRep_Settings();
+    /** Server: a Hyperpipes session setting changed; applies 0.25 s after a burst of changes (a dragged slider) ends. */
+    void OnSetting(FString Id, FVariant Value);
+    FTimerHandle SettingsTimer;
     void Place(class AFGBuildablePipeline *Pipe);
     void Record(class AFGBuildablePipeline *Pipe, float Limit);
     void Publish();
@@ -130,6 +147,9 @@ class HYPERPIPES_API AHyperpipesSubsystem : public AModSubsystem, public IFGSave
     // shows the Flux default in look-at text and the window. Fluid moves on the server, so flow is right regardless.
     UPROPERTY(ReplicatedUsing = OnRep_Shown)
     TArray<FHyperpipesRecord> Shown;
+    /** This save's settings (tier limits in m³/min, then buffer capacities in m³), for clients; the host reads the save's. */
+    UPROPERTY(ReplicatedUsing = OnRep_Settings)
+    TArray<float> Settings;
     /** Limit a new Flux run starts at: the last one anyone typed in (m³/s). A pipe built onto a run takes the run's. */
     UPROPERTY(SaveGame)
     float FluxLimit = 0.f;
