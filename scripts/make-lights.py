@@ -23,7 +23,7 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 vanilla, out = root / "vanilla", root / "assets" / "derived"
 LIT, BEZEL = 0.125, 0.375  # U of the glowing and dark metal bands in T_Hyperlights_* (scripts/make-textures.py)
-SEGMENTS = 64              # per ring
+SEGMENTS = 32              # per ring; 64 doubled every band's triangles for a curve no one sees at play distance
 TYPES = {5126: "f", 5125: "I", 5123: "H", 5121: "B"}
 SIZES = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
 
@@ -111,7 +111,7 @@ def industrial_buffer_lights(faces, mesh):
     # One band round the sphere's equator (radius 580 at z 550-610; its ribs stand out to 610 and pass through), inside
     # the frame. The tank stands on Z.
     upright = lambda x, y, z: (y, z, x)
-    band(faces, upright, 562, 588, 582, proud=2.0)
+    band(faces, upright, 562, 588, 586, proud=2.0)  # 586, not 582: at 32 segments the chords sag 2.8 cm, into the sphere
 
 
 def oriented(points, normal):

@@ -37,6 +37,14 @@
 #include "UI/FGGameUI.h"
 #include "UObject/StrongObjectPtr.h"
 #include "UObject/UObjectArray.h"
+#include "UObject/UObjectIterator.h"
+#include "Engine/GameInstance.h"
+#include "UObject/ConstructorHelpers.h"
+#include "Brushes/SlateImageBrush.h"
+#include "Configuration/ConfigManager.h"
+#include "Configuration/Properties/ConfigPropertyBool.h"
+#include "Configuration/Properties/ConfigPropertySection.h"
+#include "Configuration/Properties/WidgetExtension/CP_Section.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Input/SEditableTextBox.h"
 #include "Widgets/Layout/SBorder.h"
@@ -318,7 +326,13 @@ void Dress(AFGBuildable *Attachment)
             Proxy->mInstanceManager = nullptr;
             Proxy->SetInstanced(true);
         }
-        UStaticMeshComponent *Lights = NewObject<UStaticMeshComponent>(Attachment, TEXT("HyperpipesLights"));
+        // The game's instanced proxy, so every building's bands draw as one batch per look, as its own meshes do. A plain
+        // component was one more primitive per junction, pump and buffer, which a big pipe network paid in frame rate.
+        auto *LightsProxy = NewObject<UFGColoredInstanceMeshProxy>(Attachment, TEXT("HyperpipesLights"));
+        LightsProxy->mBlockColoring = true; // the bands stay white, whatever swatch the building is painted with
+        // Instanced, the game's instance manager draws it, culled by this category, not the component's own cull distance.
+        LightsProxy->SetOptimizationCategory(Proxy ? Proxy->mOptimizationCategory : EDistanceCullCategory::FGDCC_BuildingSmall);
+        UStaticMeshComponent *Lights = LightsProxy;
         Lights->SetStaticMesh(Look.LoadedLights);
         Lights->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         Lights->SetCastShadow(false);
@@ -558,6 +572,26 @@ float SettingFromOptions(const FString &Options, const FString &Key, float Defau
             return SettingValue(USessionSettingsManager::StringToVariant(Entry.RightChop(Prefix.Len())), Key, Default);
     return Default;
 }
+
+// The shared Hyper build menu tab. Hyperbelt, Hyperpipes and Hyperspawner each define one and each takes the first of
+// these that is loaded, so every installed mod lands in the same tab. Keep this list the same in all three mods.
+constexpr float HyperTabPriority = 3.5f;  // between Logistics (3) and Organization (4)
+const TCHAR *const HyperTabKey = TEXT("HyperTab");
+UClass *HyperTab()
+{
+    for (const TCHAR *Path : {TEXT("/Script/Hyperbelt.HyperbeltHyperCategory"), TEXT("/Script/Hyperpipes.HyperpipesHyperCategory"),
+                              TEXT("/Script/Hyperspawner.HyperspawnerHyperCategory")})
+        if (UClass *Tab = FindObject<UClass>(nullptr, Path))
+            return Tab;
+    return UHyperpipesHyperCategory::StaticClass();
+}
+UConfigPropertyBool *HyperTabSetting(const UGameInstance *Instance)
+{
+    auto *Manager = Instance ? Instance->GetSubsystem<UConfigManager>() : nullptr;
+    auto *Root = Manager ? Manager->GetConfigurationRootSection(FConfigId{TEXT("Hyperpipes"), FString()}) : nullptr;
+    auto *Found = Root ? Root->SectionProperties.Find(HyperTabKey) : nullptr;
+    return Found ? Cast<UConfigPropertyBool>(*Found) : nullptr;
+}
 } // namespace
 
 void UHyperpipesDescriptor::Setup(UClass *Buildable, const UObject *VanillaDescriptor, const FText &Name, const FText &Description, int32 Order, UTexture2D *Icon)
@@ -578,6 +612,12 @@ void UHyperpipesDescriptor::Setup(UClass *Buildable, const UObject *VanillaDescr
         UHyperpipesSubCategory::Follow(mSubCategories[0]);
         mSubCategories = {UHyperpipesSubCategory::StaticClass()};
     }
+    InlineCategory = mCategory;
+}
+void UHyperpipesDescriptor::PlaceInMenu(bool InHyperTab)
+{
+    if (InlineCategory)
+        mCategory = InHyperTab ? HyperTab() : InlineCategory.Get();
 }
 
 UHyperpipesSubCategory::UHyperpipesSubCategory() { mDisplayName = NSLOCTEXT("Hyperpipes", "Section", "Hyperpipes"); }
@@ -586,6 +626,44 @@ void UHyperpipesSubCategory::Follow(TSubclassOf<UFGCategory> Vanilla)
     // The menu sorts sections by priority, lowest first; a hair above the vanilla section puts ours straight after it.
     // ponytail: assumes no vanilla section sits within 0.01 of another (as Hyperbelt).
     GetMutableDefault<UHyperpipesSubCategory>()->mMenuPriority = Vanilla.GetDefaultObject()->GetMenuPriorityFromInstance() + 0.01f;
+}
+void UHyperpipesSubCategory::Place(bool InHyperTab)
+{
+    // Order in the Hyper tab: Hyperbelt's Hyperbelts (1) and Hyperlifts (2), Hyperpipes (3), Hyperspawner's Spawners (4).
+    float &Priority = GetMutableDefault<UHyperpipesSubCategory>()->mMenuPriority;
+    static const float Inline = Priority;  // Follow's, kept for switching back
+    Priority = InHyperTab ? 3.f : Inline;
+}
+
+UHyperpipesHyperCategory::UHyperpipesHyperCategory()
+{
+    mDisplayName = NSLOCTEXT("Hyperpipes", "HyperTab", "Hyper");
+    mMenuPriority = HyperTabPriority;
+    if (auto *Texture = LoadObject<UTexture2D>(nullptr, TEXT("/Hyperpipes/Icon_HyperCategory.Icon_HyperCategory"), nullptr, LOAD_NoWarn))
+        mCategoryIcon = FSlateImageBrush(Texture, FVector2D(128, 128));
+}
+
+UHyperpipesConfig::UHyperpipesConfig()
+{
+    ConfigId = FConfigId{TEXT("Hyperpipes"), FString()};
+    DisplayName = NSLOCTEXT("Hyperpipes", "ConfigName", "Hyperpipes");
+    Description = NSLOCTEXT("Hyperpipes", "ConfigDescription", "Your own game's preferences; they change nothing for other players.");
+    // SML only draws its Blueprint property classes (the native ones draw an empty panel), as Teleport Logistics found.
+    static ConstructorHelpers::FClassFinder<UConfigPropertySection> SectionClass(TEXT("/SML/Interface/UI/Menu/Mods/ConfigProperties/BP_ConfigPropertySection"));
+    static ConstructorHelpers::FClassFinder<UConfigPropertyBool> BoolClass(TEXT("/SML/Interface/UI/Menu/Mods/ConfigProperties/BP_ConfigPropertyBool"));
+    auto *Section = Cast<UConfigPropertySection>(CreateDefaultSubobject(TEXT("RootSection"), UConfigPropertySection::StaticClass(),
+                                                                         SectionClass.Succeeded() ? SectionClass.Class.Get() : UConfigPropertySection::StaticClass(), true, false));
+    if (auto *Layout = Cast<UCP_Section>(Section))
+        Layout->WidgetType = ECP_SectionWidgetType::CPS_Vertical;
+    auto *Tab = Cast<UConfigPropertyBool>(CreateDefaultSubobject(TEXT("HyperTab"), UConfigPropertyBool::StaticClass(),
+                                                                  BoolClass.Succeeded() ? BoolClass.Class.Get() : UConfigPropertyBool::StaticClass(), true, false));
+    Tab->DisplayName = NSLOCTEXT("Hyperpipes", "HyperTabName", "Show in the Hyper build menu tab");
+    Tab->Tooltip = NSLOCTEXT("Hyperpipes", "HyperTabTip",
+                             "Off: Hyperpipes sit in the Logistics tab, just after the vanilla pipelines.\n\nOn: they move to their own Hyper "
+                             "tab, which Hyperbelt and Hyperspawner share when installed.");
+    Tab->DefaultValue = Tab->Value = false;
+    Section->SectionProperties.Add(HyperTabKey, Tab);
+    RootSection = Section;
 }
 
 UHyperpipesRecipe::UHyperpipesRecipe()
@@ -615,6 +693,18 @@ UHyperpipesGameInstanceModule::UHyperpipesGameInstanceModule()
 {
     bRootModule = true;
     RemoteCallObjects.Add(UHyperpipesRemoteCallObject::StaticClass());
+    ModConfigurations.Add(UHyperpipesConfig::StaticClass());
+}
+
+void UHyperpipesGameInstanceModule::PlaceInMenu()
+{
+    const UConfigPropertyBool *Setting = HyperTabSetting(GetGameInstance());
+    const bool InTab = Setting && Setting->Value;
+    for (TObjectIterator<UClass> It; It; ++It)
+        if (It->IsChildOf<UHyperpipesDescriptor>())
+            It->GetDefaultObject<UHyperpipesDescriptor>()->PlaceInMenu(InTab);
+    UHyperpipesSubCategory::Place(InTab);
+    UE_LOG(LogHyperpipes, Display, TEXT("Build menu: %s (tab %s)"), InTab ? TEXT("Hyper tab") : TEXT("inline"), *GetNameSafe(HyperTab()));
 }
 
 void UHyperpipesGameInstanceModule::DispatchLifecycleEvent(ELifecyclePhase Phase)
@@ -647,6 +737,13 @@ void UHyperpipesGameInstanceModule::DispatchLifecycleEvent(ELifecyclePhase Phase
             SessionSettings.Add(Setting);
         }
     Super::DispatchLifecycleEvent(Phase);
+    if (Phase == ELifecyclePhase::POST_INITIALIZATION)
+    {
+        // Every mod's tab class exists by now, so HyperTab() picks the same one in all three.
+        if (auto *Tab = HyperTabSetting(GetGameInstance()))
+            Tab->OnPropertyValueChanged.AddUniqueDynamic(this, &UHyperpipesGameInstanceModule::PlaceInMenu);
+        PlaceInMenu();
+    }
     if (Phase != ELifecyclePhase::INITIALIZATION)
         return;
     SetUp();

@@ -181,7 +181,8 @@ for name, low, high in (("SM_HyperjunctionLights", 120, 140), ("SM_Hyperjunction
 
 # Build menu, research and MAM icons, rendered by scripts/make-icons.py into assets/icons (committed: the build box
 # renders them with Blender, which the build does not need). Hyperpipes.cpp loads them by name.
-ICONS = ["HyperpipeMk%d" % tier for tier in TIERS] + ["Hyperjunction", "HyperjunctionT", "Hyperpump", "Hyperbuffer", "HyperbufferIndustrial", "HyperpipesResearch"]
+ICONS = ["HyperpipeMk%d" % tier for tier in TIERS] + ["Hyperjunction", "HyperjunctionT", "Hyperpump", "Hyperbuffer", "HyperbufferIndustrial", "HyperpipesResearch",
+         "HyperCategory"]  # the shared Hyper build menu tab
 icon_dir = Path(__file__).resolve().parents[1] / "assets" / "icons"
 icon_tasks = []
 for name in ICONS:

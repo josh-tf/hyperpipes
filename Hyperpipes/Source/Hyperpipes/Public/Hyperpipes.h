@@ -1,6 +1,8 @@
 #pragma once
 #include "CoreMinimal.h"
+#include "FGBuildCategory.h"
 #include "FGBuildSubCategory.h"
+#include "Configuration/ModConfiguration.h"
 #include "FGRecipe.h"
 #include "FGRemoteCallObject.h"
 #include "FGSaveInterface.h"
@@ -31,6 +33,30 @@ class HYPERPIPES_API UHyperpipesDescriptor : public UFGBuildingDescriptor
   public:
     void Setup(UClass *Buildable, const UObject *VanillaDescriptor, const FText &Name, const FText &Description, int32 Order, UTexture2D *Icon);
     void SetDescription(const FText &Description) { mDescription = Description; }
+    /** Into the shared Hyper tab, or back to the inline place Setup copied from the Mk.2 pipe. */
+    void PlaceInMenu(bool InHyperTab);
+
+  private:
+    TSubclassOf<UFGCategory> InlineCategory;
+};
+
+/** The shared "Hyper" build menu tab (pause menu > Mods > Hyperpipes). Hyperbelt and Hyperspawner define the same tab; all
+ *  three use the first one loaded (see HyperTab in Hyperpipes.cpp), so one tab holds whichever are installed. */
+UCLASS()
+class HYPERPIPES_API UHyperpipesHyperCategory : public UFGBuildCategory
+{
+    GENERATED_BODY()
+  public:
+    UHyperpipesHyperCategory();
+};
+
+/** Client-side preferences (pause menu > Mods): where the build menu shows Hyperpipes' parts. */
+UCLASS()
+class HYPERPIPES_API UHyperpipesConfig : public UModConfiguration
+{
+    GENERATED_BODY()
+  public:
+    UHyperpipesConfig();
 };
 
 /** The build menu's Hyperpipes section, just after the vanilla Pipelines one. */
@@ -42,6 +68,8 @@ class HYPERPIPES_API UHyperpipesSubCategory : public UFGBuildSubCategory
     UHyperpipesSubCategory();
     /** Places the section a hair after Vanilla's. */
     static void Follow(TSubclassOf<UFGCategory> Vanilla);
+    /** Inline: just after the vanilla section (Follow). In the Hyper tab: after Hyperbelt's sections. */
+    static void Place(bool InHyperTab);
 };
 
 UCLASS(Blueprintable)
@@ -83,6 +111,11 @@ class HYPERPIPES_API UHyperpipesGameInstanceModule : public UGameInstanceModule
   public:
     UHyperpipesGameInstanceModule();
     virtual void DispatchLifecycleEvent(ELifecyclePhase Phase) override;
+
+  private:
+    /** Applies the "Show in the Hyper tab" setting; bound to its change so the build menu follows at once. */
+    UFUNCTION()
+    void PlaceInMenu();
 };
 
 UCLASS()
