@@ -74,63 +74,21 @@ def disc_ring(faces, frame, x, r0, r1, facing):
         faces.append(([at(r0, a), at(r1, a), at(r1, b), at(r0, b)], frame(facing, 0, 0), True))
 
 
-def surface(mesh, x, y):
-    """The model's highest point above (x, y): where a vertical line there first meets its triangles from above."""
-    positions, _, _, tris = mesh
-    best = None
-    for tri in tris:
-        (ax, ay, az), (bx, by, bz), (cx, cy, cz) = (positions[i] for i in tri)
-        d = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
-        if abs(d) < 1e-9:
-            continue
-        u = ((by - cy) * (x - cx) + (cx - bx) * (y - cy)) / d
-        v = ((cy - ay) * (x - cx) + (ax - cx) * (y - cy)) / d
-        if u >= 0 and v >= 0 and u + v <= 1:
-            z = u * az + v * bz + (1 - u - v) * cz
-            best = z if best is None else max(best, z)
-    return best
-
-
-def draped_diamond(faces, height, cx, cy, ax, ay, line=None, proud=0.8, step=2.0):
-    """A glowing diamond centred on (cx, cy), half-lengths ax along X and ay along Y, laid on the surface height(x, y).
-    With line, only an outline that wide (measured along X) is drawn."""
-    def spans(y):
-        outer = ax * (1 - abs(y) / ay)
-        if line is None or abs(y) >= ay * (1 - line / ax):
-            return [(-outer, outer)]
-        inner = outer - line
-        return [(-outer, -inner), (inner, outer)]
-    lift = lambda x, y: (cx + x, cy + y, height(cx + x, cy + y) + proud)
-    n = int(2 * ay / step)
-    for i in range(n):
-        ya, yb = -ay + i * 2 * ay / n, -ay + (i + 1) * 2 * ay / n
-        for (a0, a1), (b0, b1) in zip(spans(ya), spans(yb)):
-            points = [lift(a0, ya), lift(a1, ya), lift(b1, yb), lift(b0, yb)]
-            points = [q for k, q in enumerate(points) if q != points[k - 1]]  # a tip's corners meet: a triangle
-            if len(points) < 3:
-                continue
-            (px, py, pz), (qx, qy, qz), (rx, ry, rz) = points[0], points[1], points[2]
-            g = ((qy - py) * (rz - pz) - (qz - pz) * (ry - py), (qz - pz) * (rx - px) - (qx - px) * (rz - pz),
-                 (qx - px) * (ry - py) - (qy - py) * (rx - px))
-            length = math.sqrt(sum(c * c for c in g)) or 1
-            normal = tuple(c / length for c in g)
-            faces.append((points, normal if normal[2] > 0 else tuple(-c for c in normal), True))
-
-
-def emblem(faces, height, cx, cy, ax, ay, line):
-    """The Hyperpipes mark: an outlined diamond around a solid one."""
-    draped_diamond(faces, height, cx, cy, ax, ay, line)
-    draped_diamond(faces, height, cx, cy, ax * 0.35, ay * 0.35)
-
-
 def junction_lights(faces, mesh):
     # One band round each flange's rim, mid-way along it; the four flanges are the +X one turned 90 degrees at a time.
     for turn in range(4):
         c, s = round(math.cos(turn * math.pi / 2)), round(math.sin(turn * math.pi / 2))
         frame = lambda x, y, z, c=c, s=s: (x * c - y * s, x * s + y * c, z)
         band(faces, frame, 115, 129, 100, proud=1.5)
-    # The mark draped over the top of the centre (flat to radius 30, then curving down), its points towards the flanges.
-    emblem(faces, lambda x, y: surface(mesh, x, y), 0, 0, 48, 48, 11)
+    # The mark on top is painted into the texture (scripts/make-textures.py, painted_mark).
+
+
+def t_junction_lights(faces, mesh):
+    # As the cross, on the T's three flanges (+X, -X and -Y; it has none on +Y).
+    for turn in (0, 2, 3):
+        c, s = round(math.cos(turn * math.pi / 2)), round(math.sin(turn * math.pi / 2))
+        frame = lambda x, y, z, c=c, s=s: (x * c - y * s, x * s + y * c, z)
+        band(faces, frame, 115, 129, 100, proud=1.5)
 
 
 def pump_lights(faces, mesh):
@@ -141,6 +99,19 @@ def pump_lights(faces, mesh):
         band(faces, ident, x0, x1, 100, proud=1.5)
     disc_ring(faces, ident, -220.7 - 0.4, 96, 100, -1)  # the outer edge of each end face
     disc_ring(faces, ident, 278.6 + 0.4, 96, 100, 1)
+
+
+def buffer_lights(faces, mesh):
+    # One band round the tank's plain wall (radius 207 at z 400-420, where nothing else stands out). It stands on Z.
+    upright = lambda x, y, z: (y, z, x)
+    band(faces, upright, 400, 418, 208, proud=2.0)
+
+
+def industrial_buffer_lights(faces, mesh):
+    # One band round the sphere's equator (radius 580 at z 550-610; its ribs stand out to 610 and pass through), inside
+    # the frame. The tank stands on Z.
+    upright = lambda x, y, z: (y, z, x)
+    band(faces, upright, 562, 588, 582, proud=2.0)
 
 
 def oriented(points, normal):
@@ -196,8 +167,27 @@ if __name__ == "__main__":
         out / "SM_Hyperjunction.obj", "SM_Pipe_Junction_Cross_01", [("Vanilla", junction)], lights))
     write_obj(out / "SM_HyperjunctionLights.obj", "SM_Pipe_Junction_Cross_01", [], lights)
     lights = []
+    t_junction = read_glb(find("SM_PipeJunction_T_01"))
+    t_junction_lights(lights, t_junction)
+    print("Hyper T-junction: %d game triangles, %d light faces" % write_obj(
+        out / "SM_HyperjunctionT.obj", "SM_PipeJunction_T_01", [("Vanilla", t_junction)], lights))
+    write_obj(out / "SM_HyperjunctionTLights.obj", "SM_PipeJunction_T_01", [], lights)
+    lights = []
     pump = find("SM_PipePumpMk2_01")
     pump_lights(lights, read_glb(pump, 0))
     print("Hyperpump: %d game triangles, %d light faces" % write_obj(
         out / "SM_Hyperpump.obj", "SM_PipePumpMk2_01", [("Vanilla", read_glb(pump, 0)), ("Glass", read_glb(pump, 1))], lights))
     write_obj(out / "SM_HyperpumpLights.obj", "SM_PipePumpMk2_01", [], lights)
+    lights = []
+    tank = find("SM_FluidContainer_01")
+    parts = [("Vanilla", read_glb(tank, i)) for i in range(3)]
+    buffer_lights(lights, parts[0][1])
+    print("Hyper buffer: %d game triangles, %d light faces" % write_obj(out / "SM_Hyperbuffer.obj", "SM_FluidContainer_01", parts, lights))
+    write_obj(out / "SM_HyperbufferLights.obj", "SM_FluidContainer_01", [], lights)
+    lights = []
+    tank = find("SM_IndustrialFluidContainer")
+    parts = [("Vanilla", read_glb(tank, i)) for i in range(4)]
+    industrial_buffer_lights(lights, parts[0][1])
+    print("Hyper industrial buffer: %d game triangles, %d light faces" % write_obj(
+        out / "SM_HyperbufferIndustrial.obj", "SM_IndustrialFluidContainer", parts, lights))
+    write_obj(out / "SM_HyperbufferIndustrialLights.obj", "SM_IndustrialFluidContainer", [], lights)

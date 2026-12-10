@@ -19,7 +19,7 @@ out = root / "assets" / "derived"
 # Then the Flux (Mk7): white, with a glowing stripe along the pipe on each quarter turn as well.
 TIER_COLOURS = [(40, 215, 255), (255, 170, 30), (255, 50, 200), (70, 255, 90), (255, 60, 45), (150, 90, 255), (235, 240, 255)]
 FLUX_STRIPE_V = (420, 440)  # px of 1024, mid-way round each quarter turn, on the painted shell
-ACCENT = (150, 90, 255)  # junction and pump, which serve every tier: Mk.6 violet
+ACCENT = (235, 240, 255)  # junction and pump, which serve every tier: white, as the Flux
 RING_U = (494, 531)  # the seam bar, px of 1024
 QUARTER_V = 860      # px of 1024: V 0.84, where the quarter-turn tile ends and the end caps start
 
@@ -63,19 +63,19 @@ def accent(albedo, reflection, mask, stem, tint=None, solid=None, glow=True):
     Image.fromarray(refl.astype(np.uint8), "RGBA").save(str(stem) + "_Refl.png")
 
 
-def pump_diamond(shape, cx=10.0, ax=70.0, ay=38.0, line=13.0):
-    """The Hyperpipes mark (an outlined diamond around a solid one) painted where it lands on the pump's top housing.
-    Painted, not a separate light like the junction's: the housing moves as the pump works (its vertex colour drives the
-    material's motion), and a separate mesh would be left behind. Same size and place as the junction mark's pattern
-    in scripts/make-lights.py; (x, y) in the pump's own cm."""
+def painted_mark(mesh_name, shape, cx, ax, ay, line, min_z, cy=0.0):
+    """The Hyperpipes mark (an outlined diamond around a solid one) painted where it lands on a model's top, so it takes
+    the texture's shading and filtering like the game's own markings; (x, y) in the model's own cm. Faces pointing up
+    and above min_z only. The pump's must be painted (its housing moves as it works, and a separate mesh would be left
+    behind)."""
     import importlib.util
     spec = importlib.util.spec_from_file_location("make_lights", Path(__file__).with_name("make-lights.py"))
     lights = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(lights)
-    positions, normals, uvs, tris = lights.read_glb(lights.find("SM_PipePumpMk2_01"), 0)
+    positions, normals, uvs, tris = lights.read_glb(lights.find(mesh_name), 0)
 
     def inside(x, y):
-        dx, dy = np.abs(x - cx), np.abs(y)
+        dx, dy = np.abs(x - cx), np.abs(y - cy)
         outer = dx / ax + dy / ay <= 1
         hole = dx / (ax - line) + dy / (ay * (1 - line / ax)) < 1
         core = dx / (ax * 0.35) + dy / (ay * 0.35) <= 1
@@ -84,8 +84,8 @@ def pump_diamond(shape, cx=10.0, ax=70.0, ay=38.0, line=13.0):
     h, w = shape
     mask = np.zeros(shape, bool)
     for tri in tris:
-        if min(normals[i][2] for i in tri) < 0.5 or min(positions[i][2] for i in tri) < 95:
-            continue  # the roof only
+        if sum(normals[i][2] for i in tri) < 0.9 or sum(positions[i][2] for i in tri) < 3 * min_z:
+            continue  # the top only: faces whose middle faces up (within about 70 degrees, as the T's top curves into its branch) and sits above min_z
         (u0, v0), (u1, v1), (u2, v2) = ((uvs[i][0] * w, uvs[i][1] * h) for i in tri)
         c0, r0 = int(max(min(u0, u1, u2), 0)), int(max(min(v0, v1, v2), 0))
         c1, r1 = int(min(max(u0, u1, u2), w - 1)) + 1, int(min(max(v0, v1, v2), h - 1)) + 1
@@ -103,6 +103,20 @@ def pump_diamond(shape, cx=10.0, ax=70.0, ay=38.0, line=13.0):
         y = a * y0 + b * y1 + (1 - a - b) * y2
         mask[r0:r1, c0:c1] |= in_tri & inside(x, y)
     return mask
+
+
+def pump_diamond(shape):
+    return painted_mark("SM_PipePumpMk2_01", shape, cx=-75.0, ax=56.0, ay=30.0, line=10.0, min_z=95)
+
+
+def soften(mask, passes=2):
+    """A smidge of blur on a mark's edge (two 3x3 box passes, about 1.5 px), so it sits in the texture like its own
+    painted markings rather than a hard decal."""
+    m = mask.astype(np.float32)
+    for _ in range(passes):
+        p = np.pad(m, 1, mode="edge")
+        m = sum(p[dy:dy + m.shape[0], dx:dx + m.shape[1]] for dy in range(3) for dx in range(3)) / 9
+    return m
 
 
 def main(out=out):
@@ -136,7 +150,15 @@ def main(out=out):
     bolts = np.zeros(gasket.shape, bool)  # the bare-metal bolt heads, tinted blue-grey in the game's texture
     bolts[0:100, 580:960] = True
     bolts &= albedo[..., 2] - albedo[..., 0] > 6
-    accent(albedo, reflection, gasket, out / "T_Hyperjunction", tint=bolts)
+    accent(albedo, reflection, gasket, out / "T_Hyperjunction", tint=bolts)  # no mark: the glowing rings are the look
+    # The T junction: its own texture, the same black gasket ring on each flange.
+    albedo, reflection = vanilla("TX_PipeJunction_T_BC"), vanilla("TX_PipeJunction_T_Refl")
+    gasket = albedo[..., :3].mean(-1) < 60
+    accent(albedo, reflection, gasket, out / "T_HyperjunctionT")
+    # The T is painted where its AOMask's green is (not by albedo alpha, as the cross). Ours is the game's, unchanged: a
+    # place to clear the paint if a mark ever goes on (a mark on the branch also lands on the main pipe: shared UVs).
+    ao = vanilla("TX_PipeJunction_T_AOMask")
+    Image.fromarray(ao.astype(np.uint8), "RGBA").save(out / "T_HyperjunctionT_AOMasks.png")
     # The pump: the two flange rings and the hazard stripes.
     albedo, reflection = vanilla("TX_PipePumpMk2_BC"), vanilla("TX_PipePumpMk2_Refl")
     if albedo.shape[:2] != (2048, 2048):
@@ -152,7 +174,7 @@ def main(out=out):
     stripes = np.zeros(dark.shape, bool)
     stripes[30:110, 1240:1440] = stripes[720:790, 850:1050] = True  # the long band (890:1090) wraps the end fins: left as the game has it
     diamond = pump_diamond(albedo.shape[:2])
-    accent(albedo, reflection, (dark & edges) | diamond, out / "T_Hyperpump", solid=dark & (rings | stripes) & ~edges & ~diamond, glow=False)
+    accent(albedo, reflection, np.maximum(dark & edges, soften(diamond)), out / "T_Hyperpump", solid=dark & (rings | stripes) & ~edges & ~diamond, glow=False)
     # The added lights on the junction and pump (scripts/make-lights.py): U 0..0.25 glows in the accent colour,
     # 0.25..0.5 is the dark metal bezel. For the game's factory material: albedo (alpha 255 = unpainted), and
     # reflection R metallic, G roughness, B glow.

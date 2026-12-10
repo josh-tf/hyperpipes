@@ -25,7 +25,7 @@ def find(name):
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 derived = root / "assets" / "derived"
-ACCENT = (0.30, 0.10, 1.0)   # make-textures.py's ACCENT, linear
+ACCENT = (0.83, 0.87, 1.0)   # make-textures.py's ACCENT, linear
 LIQUID = (0.0, 0.85, 0.76)   # the game's pump liquid colour
 
 
@@ -73,7 +73,7 @@ def glow(name, colour):
     return m
 
 
-def material(name, albedo, reflection, painted_below=0.3):
+def material(name, albedo, reflection, painted_below=0.3, paint_mask=None):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     n, links = m.node_tree.nodes, m.node_tree.links
@@ -90,6 +90,15 @@ def material(name, albedo, reflection, painted_below=0.3):
     painted.inputs["From Min"].default_value, painted.inputs["From Max"].default_value = painted_below, painted_below + 0.1
     painted.inputs["To Min"].default_value, painted.inputs["To Max"].default_value = 1.0, 0.0
     links.new(bc.outputs["Alpha"], painted.inputs["Value"])
+    if paint_mask:  # the T junction: painted where its AOMask's green is, not by albedo alpha
+        ao = n.new("ShaderNodeTexImage")
+        ao.image = bpy.data.images.load(paint_mask)
+        ao.image.colorspace_settings.name = "Non-Color"
+        ao_split = n.new("ShaderNodeSeparateColor")
+        links.new(ao.outputs["Color"], ao_split.inputs["Color"])
+        paint_factor = ao_split.outputs["Green"]
+    else:
+        paint_factor = painted.outputs["Result"]
     tint = n.new("ShaderNodeMix")
     tint.data_type, tint.blend_type = "RGBA", "MULTIPLY"
     tint.inputs["Factor"].default_value = 1.0
@@ -97,7 +106,7 @@ def material(name, albedo, reflection, painted_below=0.3):
     tint.inputs["B"].default_value = (*[c * 1.6 for c in PAINT], 1)
     mix = n.new("ShaderNodeMix")
     mix.data_type = "RGBA"
-    links.new(painted.outputs["Result"], mix.inputs["Factor"])
+    links.new(paint_factor, mix.inputs["Factor"])
     links.new(bc.outputs["Color"], mix.inputs["A"])
     links.new(tint.outputs["Result"], mix.inputs["B"])
     links.new(mix.outputs["Result"], bsdf.inputs["Base Color"])
@@ -112,10 +121,12 @@ def material(name, albedo, reflection, painted_below=0.3):
 
 
 pipe, junction, pump = load("SM_Pipe.glb"), load("SM_Pipe_Junction_Cross_01.glb"), load("SM_PipePumpMk2_01.glb")
-hyper_junction, hyper_pump = load_obj("SM_Hyperjunction"), load_obj("SM_Hyperpump")
+hyper_junction, hyper_pump, hyper_t = load_obj("SM_Hyperjunction"), load_obj("SM_Hyperpump"), load_obj("SM_HyperjunctionT")
 lights = material("lights", str(derived / "T_Hyperlights_BC.png"), str(derived / "T_Hyperlights_Refl.png"))
 tier = [material("Mk.%d" % t, str(derived / ("T_Hyperpipe_BC_Mk%d.png" % t)), str(derived / ("T_Hyperpipe_Refl_Mk%d.png" % t))) for t in range(1, 8)]
 hyperjunction = [material("hyperjunction", str(derived / "T_Hyperjunction_BC.png"), str(derived / "T_Hyperjunction_Refl.png")), lights]
+hyperjunction_t = [material("hyperjunctionT", str(derived / "T_HyperjunctionT_BC.png"), str(derived / "T_HyperjunctionT_Refl.png"),
+                            paint_mask=str(derived / "T_HyperjunctionT_AOMasks.png")), lights]
 hyperpump = [material("hyperpump", str(derived / "T_Hyperpump_BC.png"), str(derived / "T_Hyperpump_Refl.png"), 0.5), glow("hyperliquid", ACCENT), lights]
 game_pump = [material("pump", find("TX_PipePumpMk2_BC.png"), find("TX_PipePumpMk2_Refl.png"), 0.5), glow("liquid", LIQUID)]
 game_junction = [material("junction", find("TX_PipeJunction_01_Albedo.png"), find("TX_PipeJunction_01_Reflection.png"))]
@@ -130,7 +141,7 @@ def aim(centre, offset, lens):
     cam.data.lens = lens
 
 
-if "--angles" not in sys.argv and "--media" not in sys.argv:
+if not {"--angles", "--media", "--icons"} & set(sys.argv):
     # Pipe runs, 4 m each: the game's Mk.2 in front, then Mk.1 to Mk.6 and the Flux.
     game = material("Mk.2 (game)", find("TX_PipeMK2_01_Albedo.png"), find("TX_PipeMK2_01_Reflection.png"))
     for row, m in enumerate([game] + tier):
@@ -163,7 +174,7 @@ s.cycles.samples = 64
 s.cycles.use_denoising = False  # the Debian build has no OpenImageDenoise
 
 s.render.resolution_x, s.render.resolution_y = 1600, 1000
-if "--media" in sys.argv:
+if "--media" in sys.argv or "--icons" in sys.argv:
     # One subject at a time on a transparent background, from the same three-quarter view.
     s.render.film_transparent = True
     s.cycles.samples = 96
@@ -176,7 +187,18 @@ if "--media" in sys.argv:
     subjects["pipe-runs"] = ([place(pipe, [tier[t]], x - 3.5, (1 - i) * 1.6) for i, t in enumerate((0, 5, 6)) for x in range(8)], 1800, 1000)
     subjects["junction"] = ([place(hyper_junction, hyperjunction, 0, 0)], 1000, 1000)
     subjects["pump"] = ([place(hyper_pump, hyperpump, 0, 0)], 1400, 1000)
-    for o in (pipe, junction, pump, hyper_junction, hyper_pump):
+    view = (-0.55, -1, 0.75)
+    if "--icons" in sys.argv:
+        # Square build menu icons (scripts/make-icons.py): four pieces, end cap towards the viewer, as the game's pipe icon.
+        for o in subjects["pipe-runs"][0] + [o for t in range(7) for o in subjects["pipe-mk%d" % (t + 1)][0]]:
+            bpy.data.objects.remove(o)
+        subjects = {k: v for k, v in subjects.items() if not k.startswith("pipe")}
+        subjects.update({"HyperpipeMk%d" % (t + 1): ([place(pipe, [tier[t]], x - 1.5, 0) for x in range(4)], 600, 600) for t in range(7)})
+        subjects["HyperpipesResearch"] = ([place(pipe, [tier[t]], x - 1.5, (1 - i) * 1.6) for i, t in enumerate((0, 5, 6)) for x in range(4)], 600, 600)
+        subjects["Hyperjunction"], subjects["Hyperpump"] = subjects.pop("junction"), subjects.pop("pump")
+        subjects["HyperjunctionT"] = ([place(hyper_t, hyperjunction_t, 0, 0)], 600, 600)
+        view = (-0.8, -1, 0.4)
+    for o in (pipe, junction, pump, hyper_junction, hyper_pump, hyper_t):
         bpy.data.objects.remove(o)
     Path(out).mkdir(parents=True, exist_ok=True)
     for name, (objects, w, h) in subjects.items():
@@ -189,12 +211,13 @@ if "--media" in sys.argv:
         hi = [max(p[i] for p in points) for i in range(3)]
         centre = Vector([(a + b) / 2 for a, b in zip(lo, hi)])
         size = max(b - a for a, b in zip(lo, hi))
-        aim(centre, Vector((-0.55, -1, 0.75)).normalized() * size * 2.2, 35)
-        s.render.filepath = str(Path(out) / ("render-%s.png" % name))
+        # The T's branch points to -Y in the game (+Y here, after the OBJ axis flip): view it from that side.
+        aim(centre, Vector((view[0], -view[1], view[2]) if name == "HyperjunctionT" else view).normalized() * size * 2.2, 35)
+        s.render.filepath = str(Path(out) / (("Icon_%s.png" if "--icons" in sys.argv else "render-%s.png") % name))
         bpy.ops.render.render(write_still=True)
     print("Media renders written to", out)
 elif "--angles" not in sys.argv:
-    for o in (pipe, junction, pump, hyper_junction, hyper_pump):
+    for o in (pipe, junction, pump, hyper_junction, hyper_pump, hyper_t):
         bpy.data.objects.remove(o)
     s.render.filepath = out
     bpy.ops.render.render(write_still=True)
@@ -205,13 +228,14 @@ else:
         "pipe-mk6": [place(pipe, [tier[5]], x, 0) for x in (-1, 0, 1)],
         "pipe-flux": [place(pipe, [tier[6]], x, 0) for x in (-1, 0, 1)],
         "junction": [place(hyper_junction, hyperjunction, 0, 0)],
+        "junction-t": [place(hyper_t, hyperjunction_t, 0, 0)],
         "pump": [place(hyper_pump, hyperpump, 0, 0)],
         # The game's beside ours: vanilla at -Y (left in the end view, nearer in the others), ours at +Y.
         "junction-vs": [place(junction, game_junction, 0, -1.9), place(hyper_junction, hyperjunction, 0, 1.9)],
         "pump-vs": [place(pump, game_pump, 0, -2.4), place(hyper_pump, hyperpump, 0, 2.4)],
     }
     compare_views = {"end": (1, 0, 0.25), "high": (0.45, -1, 0.9), "top": (0.001, -0.001, 1), "low": (-0.5, -1, 0.35)}
-    for o in (pipe, junction, pump, hyper_junction, hyper_pump):
+    for o in (pipe, junction, pump, hyper_junction, hyper_pump, hyper_t):
         bpy.data.objects.remove(o)
     views = {"front": (0, -1, 0.2), "back": (0, 1, 0.2), "left": (-1, 0, 0.2), "right": (1, 0, 0.2), "top": (0.001, -0.001, 1),
              "three-quarter": (-1, -1, 0.7)}
