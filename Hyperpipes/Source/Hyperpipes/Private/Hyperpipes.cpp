@@ -4,6 +4,8 @@
 #include "Buildables/FGBuildablePipelineJunction.h"
 #include "Buildables/FGBuildablePipelinePump.h"
 #include "Engine/Texture2D.h"
+#include "FGBuildEffectActor.h"
+#include "Materials/MaterialInstance.h"
 #include "FGResearchTree.h"
 #include "Modules/ModuleManager.h"
 #include "Patching/NativeHookManager.h"
@@ -46,6 +48,29 @@ void KeepPumpLimit(AFGBuildablePipelinePump *Pump)
     if (Default)
         Default->SetPropertyValue_InContainer(Pump, *Limit);
     Pump->GetFluidBox()->FlowLimit = *Limit;
+}
+
+// The build gun's materialise effect looks for swap data on the material itself; ours are new instances of the game's
+// pipe material, so each gets a copy of the nearest one up its parent chain (as Hyperbelt's materials do).
+void GiveMaterialsBuildEffects()
+{
+    for (int32 Tier = 1; Tier <= Tiers; ++Tier)
+    {
+        const FString Path = FString::Printf(TEXT("/Hyperpipes/MI_HyperpipeMk%d.MI_HyperpipeMk%d"), Tier, Tier);
+        UMaterialInterface *Material = LoadObject<UMaterialInterface>(nullptr, *Path);
+        if (!Material || Material->GetAssetUserData<UFGBuildEffectMaterialSwapAssetData>())
+            continue;
+        UFGBuildEffectMaterialSwapAssetData *Swap = nullptr;
+        for (UMaterialInterface *Up = Material; Up && !Swap; Up = Cast<UMaterialInstance>(Up) ? Cast<UMaterialInstance>(Up)->Parent.Get() : nullptr)
+            Swap = Up->GetAssetUserData<UFGBuildEffectMaterialSwapAssetData>();
+        if (!Swap)
+        {
+            UE_LOG(LogHyperpipes, Warning, TEXT("%s has no build effect to copy"), *Path);
+            continue;
+        }
+        Material->AddToRoot();
+        Material->AddAssetUserData(DuplicateObject(Swap, Material));
+    }
 }
 
 void CopyProperty(UClass *Owner, const TCHAR *Name, const UObject *From, UObject *To)
@@ -227,6 +252,7 @@ void UHyperpipesGameInstanceModule::DispatchLifecycleEvent(ELifecyclePhase Phase
         return;
     SetUp();
 #if !WITH_EDITOR
+    GiveMaterialsBuildEffects();
     // Our classes only: vanilla pipes, junctions and pumps keep vanilla behaviour.
     SUBSCRIBE_METHOD_VIRTUAL_AFTER(AFGBuildablePipeline::BeginPlay, GetMutableDefault<AFGBuildablePipeline>(), [](AFGBuildablePipeline *Pipe) {
         if (const float *Limit = LimitOf(Pipe))

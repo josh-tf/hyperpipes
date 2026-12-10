@@ -33,6 +33,47 @@ for name, parent in PARTS:
 for tier in TIERS:
     blueprint("Research_HyperpipeMk%d" % tier, unreal.load_class(None, "/Script/Hyperpipes.HyperpipesSchematic"))
 
+# Tier looks: the game's Mk.2 pipe material with our colour and reflection textures (scripts/make-textures.py writes
+# them into assets/derived); its normal map comes from the parent.
+from pathlib import Path
+
+derived = Path(__file__).resolve().parents[1] / "assets" / "derived"
+tasks = []
+for tier in TIERS:
+    for kind in ("BC", "Refl"):
+        task = unreal.AssetImportTask()
+        task.filename = str(derived / ("T_Hyperpipe_%s_Mk%d.png" % (kind, tier)))
+        task.destination_path, task.automated, task.replace_existing, task.save = "/Hyperpipes", True, True, True
+        tasks.append(task)
+tools.import_asset_tasks(tasks)
+L = unreal.MaterialEditingLibrary
+pipe_material = unreal.EditorAssetLibrary.load_asset(base + "Pipeline/Material/MI_PipeMK2")
+if pipe_material is None:
+    raise RuntimeError("Missing the game's MI_PipeMK2")
+for tier in TIERS:
+    colour = unreal.EditorAssetLibrary.load_asset("/Hyperpipes/T_Hyperpipe_BC_Mk%d" % tier)
+    reflection = unreal.EditorAssetLibrary.load_asset("/Hyperpipes/T_Hyperpipe_Refl_Mk%d" % tier)
+    if colour is None or reflection is None:
+        raise RuntimeError("Texture import failed for Mk.%d" % tier)
+    reflection.set_editor_property("srgb", False)
+    reflection.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_MASKS)
+    unreal.EditorAssetLibrary.save_loaded_asset(reflection)
+    material = tools.create_asset("MI_HyperpipeMk%d" % tier, "/Hyperpipes", unreal.MaterialInstanceConstant,
+                                  unreal.MaterialInstanceConstantFactoryNew())
+    L.set_material_instance_parent(material, pipe_material)
+    L.set_material_instance_texture_parameter_value(material, "Albedo", colour)
+    L.set_material_instance_texture_parameter_value(material, "Roghness", reflection)  # sic, the game's name
+    L.update_material_instance(material)
+    if not unreal.EditorAssetLibrary.save_loaded_asset(material):
+        raise RuntimeError("Could not save MI_HyperpipeMk%d" % tier)
+    pipe = unreal.EditorAssetLibrary.load_asset("/Hyperpipes/Build_HyperpipeMk%d" % tier)
+    unreal.get_default_object(pipe.generated_class()).set_editor_property("mSplineMeshMaterial", material)
+    unreal.BlueprintEditorLibrary.compile_blueprint(pipe)
+    if not unreal.EditorAssetLibrary.save_loaded_asset(pipe):
+        raise RuntimeError("Could not save Build_HyperpipeMk%d" % tier)
+    if unreal.get_default_object(pipe.generated_class()).get_editor_property("mSplineMeshMaterial") != material:
+        raise RuntimeError("Build_HyperpipeMk%d did not keep its material" % tier)
+
 # The MAM research tree: one column, Mk.1 at the top, each leading to the next. The node data is a Blueprint struct,
 # so it is filled in from text with the game's own field names (as Hyperbelt's make-assets.py).
 X, Y = "X_2_3FF107F84D30EB52DD50898C7D2CAD67", "Y_4_F18C5B824136D7759146338CAA496F0A"

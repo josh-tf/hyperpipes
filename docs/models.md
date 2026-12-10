@@ -1,0 +1,22 @@
+# Models and textures
+
+Each Hyperpipe tier is the game's Mk.2 pipe with its own textures, and the Hyperjunction and Hyperpump are the game's
+cross junction and Mk.2 pump with tier accents. The game's files are not in this repo: export them once into
+`vanilla/` (git-ignored) before building.
+
+1. Install [FModel](https://fmodel.app). Settings > General: archive directory `<Satisfactory>/FactoryGame/Content/Paks`,
+   UE version `GAME_UE5_6`, Custom Versions = contents of `<Satisfactory>/CommunityResources/CustomVersions.json`,
+   Local Mapping File = `<Satisfactory>/CommunityResources/FactoryGame.usmap`. Restart FModel.
+2. Settings > Export: Mesh Format `glTF 2.0 (binary)`, Nanite Format `Only Normal LODs`, Texture Format `PNG`.
+3. Export Model on each of these into `vanilla/`:
+   - `FactoryGame/Buildable/Factory/Pipeline/Mesh/SM_Pipe`
+   - `FactoryGame/Buildable/Factory/PipeJunction/Mesh/SM_Pipe_Junction_Cross_01`
+   - `FactoryGame/Buildable/Factory/PipePumpMk2/Mesh/SM_PipePumpMk2_01`
+4. Export these textures into `vanilla/textures/`:
+   - `Pipeline/Textures/TX_PipeMK2_01_Albedo`, `TX_PipeMK2_01_Normal`, `TX_PipeMK2_01_Reflection`
+   - `PipeJunction/Texture/TX_PipeJunction_01_Albedo`, `TX_PipeJunction_01_Normal`, `TX_PipeJunction_01_Reflection`
+   - `PipePumpMk2/Textures/TX_PipePumpMk2_BC`, `TX_PipePumpMk2_N`, `TX_PipePumpMk2_Refl`
+   - The build menu icons of the Mk.2 pipe, cross junction and Mk.2 pump (each part's `UI` folder, the 256 or 512 px
+     one), to frame our icons against.
+
+All paths are under `FactoryGame/Content/FactoryGame/Buildable/Factory/` in FModel.
