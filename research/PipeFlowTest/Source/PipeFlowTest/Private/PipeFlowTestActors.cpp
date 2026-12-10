@@ -3,6 +3,7 @@
 #include "Buildables/FGBuildablePipeline.h"
 #include "Buildables/FGBuildablePipelinePump.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "FGPipeConnectionComponent.h"
 #include "FGBuildableSubsystem.h"
 #include "FGPipeSubsystem.h"
@@ -98,13 +99,14 @@ void APipeFlowTestEnd::EndPlay(const EEndPlayReason::Type Reason)
     Super::EndPlay(Reason);
 }
 
-void APipeFlowTestEnd::Step()
+void APipeFlowTestEnd::Step(float Dt)
 {
     if (bSource)
     {
         const float Full = Box.MaxContent * (1.f + Box.MaxOverfillPct);
-        Moved += Full - Box.Content;
-        Box.Content = Full;
+        const float Add = Feed > 0 ? FMath::Min(Full - Box.Content, Feed * Dt) : Full - Box.Content;
+        Moved += Add;
+        Box.Content += Add;
     }
     else
     {
@@ -129,7 +131,7 @@ void APipeFlowTestManager::Tick(float Dt)
             UE_LOG(LogPipeFlowTest, Display, TEXT("Manager ticking at %s"), *GetActorLocation().ToString());
         // Let the save finish loading first.
         if (Clock > 20.0)
-            Build();
+            Build(), BuiltAt = Clock;
         return;
     }
     for (FRig &Rig : Rigs)
@@ -143,8 +145,21 @@ void APipeFlowTestManager::Tick(float Dt)
                 Rig.PreDefault = Pump->GetDefaultFlowLimit();
         }
         Apply(Rig);
-        Rig.Source->Step();
-        Rig.Sink->Step();
+        Rig.Source->Step(Dt);
+        Rig.Sink->Step(Dt);
+        if (Rig.Feed > 0)
+        {
+            const double Since = Clock - BuiltAt;
+            if (Rig.FirstOut < 0 && Rig.Sink->Moved > 0)
+                Rig.FirstOut = Since;
+            Rig.FillBucket += Rig.Sink->Moved, Rig.FillTime += Dt;
+            if (Rig.FillTime >= 1.0)
+            {
+                if (Rig.Steady < 0 && Rig.FillBucket / Rig.FillTime >= 0.95 * Rig.Feed)
+                    Rig.Steady = Since;
+                Rig.FillBucket = Rig.FillTime = 0;
+            }
+        }
     }
     if (!bWarm && Clock > 60.0)
     {
@@ -207,6 +222,8 @@ void APipeFlowTestManager::Report()
         }
         if (&Rig == &Rigs[0])
             UE_LOG(LogPipeFlowTest, Display, TEXT("Pump hook calls so far: %lld"), GPumpHookCalls);
+        if (Rig.Feed > 0)
+            Extra += FString::Printf(TEXT(" | fed %.0f/min: first out %.0f s, 95%% by %.0f s (-1: not yet)"), Rig.Feed * 60.f, Rig.FirstOut, Rig.Steady);
         UE_LOG(LogPipeFlowTest, Display, TEXT("%-34s limit %6.0f/min: drained %8.0f/min, fed %8.0f/min, per-second %8.0f..%8.0f | pipe A %s%s"),
                *Rig.Name, Rig.Limit * 60.f, Rig.Sunk / Window * 60.0, Rig.Sourced / Window * 60.0, Rig.Min, Rig.Max, *BoxText(A), *Extra);
         Rig.Sunk = Rig.Sourced = 0, Rig.Min = 1e30, Rig.Max = 0;
@@ -401,6 +418,37 @@ void APipeFlowTestManager::Build()
         Hyper(1, EMiddle::None, 0);
         Hyper(6, EMiddle::Junction, 10);
     }
+    else if (Set == 11)
+    {
+        // The Flux (Mk7): its Mk.1 default, then runs set through the mod's SetRunLimit, as the flow window does.
+        auto Flux = [&](float PerMinute, EMiddle Middle, float Rise) {
+            Add((PerMinute ? PerMinute : 1200.f) / 60.f, Middle, true, false, Rise);
+            FRig &R = Rigs.Last();
+            R.HyperTier = 7, R.Segments = 4, R.FluxPerMinute = PerMinute;
+            R.Name = FString::Printf(TEXT("Flux %s %s rise %+.0f"), PerMinute ? *FString::Printf(TEXT("set %.0f"), PerMinute) : TEXT("default"),
+                                     Middle == EMiddle::Pump ? TEXT("pump") : Middle == EMiddle::None ? TEXT("no middle") : TEXT("junction"), Rise);
+        };
+        Flux(0, EMiddle::Junction, 0);
+        Flux(60000, EMiddle::Junction, 0);
+        Flux(15000, EMiddle::None, 0);
+        Flux(600, EMiddle::Junction, 0);
+        Flux(60000, EMiddle::Pump, 40);
+    }
+    else if (Set == 12)
+    {
+        // Fed at 600 m³/min, a machine's rate, as in game: how long until fluid comes out, and until it all does.
+        constexpr float PerMinute[] = {1200, 2400, 6000, 15000, 30000, 60000};
+        auto Fed = [&](int32 Tier, EMiddle Middle, float Rise) {
+            Add(PerMinute[Tier - 1] / 60.f, Middle, true, false, Rise);
+            FRig &R = Rigs.Last();
+            R.HyperTier = Tier, R.Segments = 4, R.Feed = 10.f;
+            R.Name = FString::Printf(TEXT("Fed Mk.%d %s rise %+.0f"), Tier, Middle == EMiddle::Pump ? TEXT("pump") : TEXT("junction"), Rise);
+        };
+        for (int32 Tier : {1, 3, 6})
+            Fed(Tier, EMiddle::Junction, 0);
+        for (int32 Tier : {1, 6})
+            Fed(Tier, EMiddle::Pump, 20);
+    }
     else if (Set == 10)
     {
         // Hyperpump volume: x10 (the mod now), x20, x40, x100, at Mk.1 and Mk.6, level and up 40 m.
@@ -438,6 +486,32 @@ void APipeFlowTestManager::Build()
     }
     for (int32 i = 0; i < Rigs.Num(); ++i)
         Rigs[i].bOk = BuildRig(Rigs[i], GetActorLocation() + FVector(0, i * 3000.0, 0));
+    // Flux rigs: each run set by calling the mod's SetRunLimit by name on one of its pipes (the first, and the last, so
+    // both sides of a junction or pump). The rest of each run has to follow.
+    UClass *Store = FindObject<UClass>(nullptr, TEXT("/Script/Hyperpipes.HyperpipesSubsystem"));
+    AActor *Subsystem = nullptr;
+    for (TActorIterator<AActor> It(GetWorld(), Store); Store && It && !Subsystem; ++It)
+        Subsystem = *It;
+    UFunction *SetRunLimit = Subsystem ? Subsystem->FindFunction(TEXT("SetRunLimit")) : nullptr;
+    for (FRig &Rig : Rigs)
+        if (Rig.bOk && Rig.FluxPerMinute > 0)
+        {
+            if (!SetRunLimit)
+            {
+                UE_LOG(LogPipeFlowTest, Error, TEXT("%s: no Hyperpipes SetRunLimit to call"), *Rig.Name);
+                continue;
+            }
+            const int32 LastPipe = Rig.Parts.Num() - (Rig.Middle == EMiddle::None ? 1 : 2);
+            for (int32 i : {0, LastPipe})
+            {
+                struct { AFGBuildablePipeline *Pipe; float PerMinute; } Args{Cast<AFGBuildablePipeline>(Rig.Parts[i]), Rig.FluxPerMinute};
+                Subsystem->ProcessEvent(SetRunLimit, &Args);
+            }
+            for (AActor *Part : Rig.Parts)
+                if (auto *Pipe = Cast<AFGBuildablePipeline>(Part))
+                    UE_LOG(LogPipeFlowTest, Display, TEXT("%s: %s limit %.0f/min, holds %.1f m3"), *Rig.Name, *Pipe->GetName(),
+                           Pipe->GetFluidBox()->FlowLimit * 60.f, Pipe->GetFluidBox()->MaxContent);
+        }
 }
 
 bool APipeFlowTestManager::BuildRig(FRig &Rig, const FVector &Origin)
@@ -466,6 +540,7 @@ bool APipeFlowTestManager::BuildRig(FRig &Rig, const FVector &Origin)
     Rig.Source = World->SpawnActor<APipeFlowTestEnd>(Origin, FRotator::ZeroRotator, Params);
     Rig.Sink = World->SpawnActor<APipeFlowTestEnd>(Origin + FVector(Span, 0, Rig.Rise * 100.0), FRotator(0, 180, 0), Params);
     Rig.Source->bSource = true;
+    Rig.Source->Feed = Rig.Feed;
 
     TArray<TPair<UFGPipeConnectionComponent *, UFGPipeConnectionComponent *>> Runs;
     if (Rig.Middle != EMiddle::None)

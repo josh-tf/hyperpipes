@@ -28,7 +28,8 @@ class APipeFlowTestEnd : public AActor, public IFGFluidIntegrantInterface
     virtual TArray<UFGPipeConnectionComponent *> GetPipeConnections() override { return {Pipe.Get()}; }
 
     // Source: refill to the brim. Drain: empty. Adds what that took to Moved (m³).
-    void Step();
+    void Step(float Dt);
+    float Feed = 0.f; // source only: m³/s at most, like a machine's port (0: refill to the brim every tick)
 
     UPROPERTY()
     TObjectPtr<UFGPipeConnectionComponent> Pipe;
@@ -67,7 +68,10 @@ class APipeFlowTestManager : public AActor
         bool bOverfillPipesOnly = false;
         int32 Segments = 1;
         float MiddleVolume = 0.f;    // HyperTier rigs: >0 resets the junction or pump to this many times its vanilla volume
+        float FluxPerMinute = 0.f;     // HyperTier 7 (Flux) rigs: >0 sets each run to this through the mod's SetRunLimit
         int32 HyperTier = 0;         // >0: the Hyperpipes mod's own classes (this pipe tier), with no test overrides          // pipe pieces per run
+        float Feed = 0.f;            // m³/s at most from the source (0: as much as the pipe takes)
+        double FirstOut = -1, Steady = -1, FillBucket = 0, FillTime = 0; // s after the build: first fluid out, first second at 95% of Feed
         bool bPumpHook = false;      // re-apply the limit after the pump's own tick
         APipeFlowTestEnd *Source = nullptr;
         APipeFlowTestEnd *Sink = nullptr;
@@ -78,7 +82,7 @@ class APipeFlowTestManager : public AActor
         float PreBoxLimit = 0, PreDefault = 0; // the middle's values as found, before Apply
     };
     TArray<FRig> Rigs;
-    double Clock = 0, Window = 0;
+    double Clock = 0, Window = 0, BuiltAt = 0;
     int32 Ticks = 0;
     bool bBuilt = false, bWarm = false;
 

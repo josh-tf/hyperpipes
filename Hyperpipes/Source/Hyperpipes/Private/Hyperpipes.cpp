@@ -3,12 +3,41 @@
 #include "Buildables/FGBuildablePipelineAttachment.h"
 #include "Buildables/FGBuildablePipelineJunction.h"
 #include "Buildables/FGBuildablePipelinePump.h"
+#include "Brushes/SlateColorBrush.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/Font.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
+#include "EngineUtils.h"
 #include "FGBuildEffectActor.h"
-#include "Materials/MaterialInstance.h"
+#include "FGBuildableSubsystem.h"
+#include "FGCharacterPlayer.h"
+#include "FGColoredInstanceMeshProxy.h"
+#include "FGHUD.h"
+#include "FGInputLibrary.h"
+#include "FGPipeConnectionComponent.h"
+#include "FGPlayerController.h"
 #include "FGResearchTree.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Materials/MaterialInstance.h"
 #include "Modules/ModuleManager.h"
+#include "Net/UnrealNetwork.h"
 #include "Patching/NativeHookManager.h"
+#include "Styling/CoreStyle.h"
+#include "Subsystem/SubsystemActorManager.h"
+#include "TimerManager.h"
+#include "UI/FGGameUI.h"
+#include "UObject/StrongObjectPtr.h"
+#include "UObject/UObjectArray.h"
+#include "Widgets/Input/SButton.h"
+#include "Widgets/Input/SEditableTextBox.h"
+#include "Widgets/Layout/SBorder.h"
+#include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SScaleBox.h"
+#include "Widgets/SBoxPanel.h"
+#include "Widgets/SNullWidget.h"
+#include "Widgets/SOverlay.h"
+#include "Widgets/Text/STextBlock.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogHyperpipes, Log, All);
 IMPLEMENT_MODULE(FDefaultGameModuleImpl, Hyperpipes)
@@ -16,6 +45,10 @@ IMPLEMENT_MODULE(FDefaultGameModuleImpl, Hyperpipes)
 namespace
 {
 constexpr int32 Tiers = 6;
+// The tiers, then the Flux (assets numbered Mk7), whose limit is typed into each run of it.
+constexpr int32 Kinds = Tiers + 1;
+// The Flux's range, m³/min: from a vanilla Mk.2 up to Mk.6, the most feasibility.md measured exact.
+constexpr float FluxMinPerMinute = 600.f, FluxMaxPerMinute = 60000.f;
 // m³ a minute per tier (the game's limits are m³ a second, 10 on a vanilla Mk.2). research/feasibility.md: exact to
 // 60,000 once each box holds limit/10 times its vanilla volume, with vanilla head lift.
 constexpr float TierPerMinute[Tiers] = {1200.f, 2400.f, 6000.f, 15000.f, 30000.f, 60000.f};
@@ -26,6 +59,8 @@ const TCHAR *const VanillaFactory = TEXT("/Game/FactoryGame/Buildable/Factory/")
 // Every Hyperpipes buildable class, to its flow limit (m³/s).
 TMap<const UClass *, float> Limits;
 const float *LimitOf(const UObject *Buildable) { return Limits.Find(Buildable->GetClass()); }
+UClass *FluxClass = nullptr;
+bool IsFlux(const UObject *Buildable) { return Buildable && FluxClass && Buildable->GetClass() == FluxClass; }
 
 // More flow needs bigger boxes: a box can't pass more in a tick than it holds (feasibility.md, level runs).
 void Scale(FFluidBox &Box, float Limit, float Volume)
@@ -33,6 +68,88 @@ void Scale(FFluidBox &Box, float Limit, float Volume)
     Box.FlowLimit = Limit;
     Box.MaxContent *= Volume;
 }
+
+// A pipe holds what its rate needs, not 100x vanilla: a box passes about 1,000 m³/min per m³ at 30 Hz (feasibility.md,
+// Set 10), so a limit of L m³/s needs L * 0.06 m³; 0.12 is twice that, which still covers a server slowed to 15 Hz.
+// Never less than the piece holds in vanilla (its length sets that). Less to fill means a fed run delivers and lifts sooner.
+constexpr float VolumePerLimit = 0.12f;
+TMap<TWeakObjectPtr<const AFGBuildablePipeline>, float> VanillaVolume; // ponytail: one entry per pipe ever begun, never pruned
+void Size(AFGBuildablePipeline *Pipe, float Limit)
+{
+    FFluidBox &Box = *Pipe->GetFluidBox();
+    const float Vanilla = VanillaVolume.FindOrAdd(Pipe, Box.MaxContent);
+    Box.MaxContent = FMath::Max(Vanilla, Limit * VolumePerLimit);
+    Box.FlowLimit = Pipe->mFlowLimit = Limit;
+}
+
+// A begun pipe's new limit (a Flux set from its window, or loaded): resized from the vanilla volume recorded at BeginPlay.
+void ApplyLimit(AFGBuildablePipeline *Pipe, float Limit)
+{
+    if (!Pipe->HasActorBegunPlay())
+        return; // its BeginPlay (hook below) reads the record
+    FFluidBox &Box = *Pipe->GetFluidBox();
+    Size(Pipe, Limit);
+    Box.Content = FMath::Min(Box.Content, Box.MaxContent * (1.f + Box.MaxOverfillPct));
+}
+
+// The Flux pipe joined to a pipe end, if any.
+AFGBuildablePipeline *JoinedFlux(const UFGPipeConnectionComponent *End)
+{
+    const UFGPipeConnectionComponentBase *Other = End ? End->GetConnection() : nullptr;
+    auto *Next = Other ? Cast<AFGBuildablePipeline>(Other->GetOwner()) : nullptr;
+    return IsFlux(Next) ? Next : nullptr;
+}
+
+float CurrentPerMinute(const AFGBuildablePipeline *Pipe)
+{
+    const AHyperpipesSubsystem *Store = AHyperpipesSubsystem::Get(Pipe);
+    const float *Known = Store ? Store->Find(Pipe) : nullptr;
+    return 60.f * (Known ? *Known : *LimitOf(Pipe));
+}
+
+// The pipe a use or look-at hook was called for. These come from IFGUseableInterface, and the hook lands on the stub the
+// interface's function table points at, before `this` is moved back from the interface part to the pipe (as found in
+// Hyperbelt). A pointer that is not a live object is stepped back by the interface's offset.
+template <typename T> T *Real(T *Received)
+{
+    const int32 Index = GUObjectArray.ObjectToIndex(Received);
+    const FUObjectItem *Item = Index >= 0 ? GUObjectArray.IndexToObject(Index) : nullptr;
+    if (Item && Item->GetObject() == Received)
+        return Received;
+    static const PTRINT Offset = [] {
+        const AFGBuildable *Sample = GetDefault<AFGBuildablePipeline>();
+        return PTRINT(static_cast<const IFGUseableInterface *>(Sample)) - PTRINT(Sample);
+    }();
+    return reinterpret_cast<T *>(PTRINT(Received) - Offset);
+}
+
+// Using a Flux opens its flow window, straight through the HUD as the game does for any building with a window.
+void FluxUse(TCallScope<void (*)(AFGBuildable *, AFGCharacterPlayer *, const FUseState &)> &Scope, AFGBuildable *Received, AFGCharacterPlayer *By,
+             const FUseState &)
+{
+    AFGBuildable *Self = Real(Received);
+    if (!IsFlux(Self))
+        return;
+    Scope.Cancel();
+    AFGPlayerController *Player = By && By->IsLocallyControlled() ? Cast<AFGPlayerController>(By->GetController()) : nullptr;
+    if (AFGHUD *HUD = Player ? Cast<AFGHUD>(Player->GetHUD()) : nullptr)
+        HUD->OpenInteractUI(UHyperpipesFlowWidget::StaticClass(), Self);
+}
+
+void FluxLookAt(TCallScope<FText (*)(const AFGBuildable *, AFGCharacterPlayer *, const FUseState &)> &Scope, const AFGBuildable *Received,
+                AFGCharacterPlayer *By, const FUseState &State)
+{
+    const AFGBuildable *Self = Real(Received);
+    if (!IsFlux(Self))
+        return;
+    // The game's function runs first: for an FText return SML copies the result over storage only it constructs
+    // (Hyperbelt). Its text is the stock "Press [E] to configure ..." prompt with the player's Use key drawn in.
+    const FText Prompt = Scope(Received, By, State);
+    const FText Rate = FText::AsNumber(FMath::RoundToInt(CurrentPerMinute(Cast<AFGBuildablePipeline>(Self))));
+    Scope.Override(Prompt.IsEmpty() ? FText::Format(NSLOCTEXT("Hyperpipes", "LookAtFlux", "Set flow: {0} m³ per minute"), Rate)
+                                    : FText::Format(NSLOCTEXT("Hyperpipes", "LookAtFluxPrompt", "{0}\n{1} m³ per minute"), Prompt, Rate));
+}
+
 // Junctions and pumps get a fixed 100 m³ box (junction 10 x 10, pump 5 x 20), not the 100x their 60,000 limit would
 // suggest: at 100x neither filled between Mk.1 pipes and passed less (feasibility.md, Sets 9, 10). A box passes about
 // 1,000 m³/min per m³ at 30 Hz, so 100 m³ covers Mk.6 with room; the pump at 50 m³ capped Mk.6 at ~50,000.
@@ -54,9 +171,13 @@ void KeepPumpLimit(AFGBuildablePipelinePump *Pump)
 // pipe material, so each gets a copy of the nearest one up its parent chain (as Hyperbelt's materials do).
 void GiveMaterialsBuildEffects()
 {
-    for (int32 Tier = 1; Tier <= Tiers; ++Tier)
+    TArray<FString> Paths;
+    for (int32 Tier = 1; Tier <= Kinds; ++Tier)
+        Paths.Add(FString::Printf(TEXT("/Hyperpipes/MI_HyperpipeMk%d.MI_HyperpipeMk%d"), Tier, Tier));
+    Paths.Append({TEXT("/Hyperpipes/MI_Hyperjunction.MI_Hyperjunction"), TEXT("/Hyperpipes/MI_Hyperpump.MI_Hyperpump"),
+                  TEXT("/Hyperpipes/MI_Hyperlights.MI_Hyperlights")});
+    for (const FString &Path : Paths)
     {
-        const FString Path = FString::Printf(TEXT("/Hyperpipes/MI_HyperpipeMk%d.MI_HyperpipeMk%d"), Tier, Tier);
         UMaterialInterface *Material = LoadObject<UMaterialInterface>(nullptr, *Path);
         if (!Material || Material->GetAssetUserData<UFGBuildEffectMaterialSwapAssetData>())
             continue;
@@ -71,6 +192,79 @@ void GiveMaterialsBuildEffects()
         Material->AddToRoot();
         Material->AddAssetUserData(DuplicateObject(Swap, Material));
     }
+}
+
+// The Hyperjunction's and Hyperpump's look: the game's own mesh with our material (scripts/make-assets.py), and our
+// light bands (scripts/make-lights.py) as a second mesh on it. The game's meshes are not re-imported: they carry eight
+// UV sets, and the pump's material animates its pistons through them.
+struct FLook
+{
+    FName Mesh;
+    const TCHAR *Material, *Lights;
+    UMaterialInterface *LoadedMaterial = nullptr;
+    UStaticMesh *LoadedLights = nullptr;
+};
+FLook JunctionLook{TEXT("SM_Pipe_Junction_Cross_01"), TEXT("/Hyperpipes/MI_Hyperjunction.MI_Hyperjunction"),
+                   TEXT("/Hyperpipes/SM_HyperjunctionLights.SM_HyperjunctionLights")};
+FLook PumpLook{TEXT("SM_PipePumpMk2_01"), TEXT("/Hyperpipes/MI_Hyperpump.MI_Hyperpump"), TEXT("/Hyperpipes/SM_HyperpumpLights.SM_HyperpumpLights")};
+
+void LoadLooks()
+{
+    for (FLook *Look : {&JunctionLook, &PumpLook})
+    {
+        Look->LoadedMaterial = LoadObject<UMaterialInterface>(nullptr, Look->Material);
+        Look->LoadedLights = LoadObject<UStaticMesh>(nullptr, Look->Lights);
+        if (!Look->LoadedMaterial || !Look->LoadedLights)
+        {
+            UE_LOG(LogHyperpipes, Warning, TEXT("%s keeps the vanilla look: %s or %s did not load"), *Look->Mesh.ToString(), Look->Material, Look->Lights);
+            continue;
+        }
+        Look->LoadedMaterial->AddToRoot();
+        Look->LoadedLights->AddToRoot();
+    }
+}
+
+// Runs as one of our junctions or pumps begins play, before its components do, so its instanced mesh joins the
+// instances of our material rather than the game's (instances are grouped by mesh and material).
+void Dress(AFGBuildablePipelineAttachment *Attachment)
+{
+    if (!LimitOf(Attachment) || IsRunningDedicatedServer())
+        return;
+    const FLook &Look = Attachment->IsA<AFGBuildablePipelinePump>() ? PumpLook : JunctionLook;
+    if (!Look.LoadedMaterial || !Look.LoadedLights)
+        return;
+    TInlineComponentArray<UStaticMeshComponent *> Meshes(Attachment);
+    for (UStaticMeshComponent *Mesh : Meshes)
+    {
+        if (!Mesh->GetStaticMesh() || Mesh->GetStaticMesh()->GetFName() != Look.Mesh)
+            continue;
+        UFGColoredInstanceMeshProxy *Proxy = Cast<UFGColoredInstanceMeshProxy>(Mesh);
+        const bool Instanced = Proxy && Proxy->mInstanceHandle.IsInstanced();
+        if (Instanced) // already in the game's group: leave it, then rejoin with our material
+            Proxy->SetInstanced(false);
+        Mesh->SetMaterial(0, Look.LoadedMaterial);
+        if (Instanced)
+        {
+            Proxy->mInstanceManager = nullptr;
+            Proxy->SetInstanced(true);
+        }
+        UStaticMeshComponent *Lights = NewObject<UStaticMeshComponent>(Attachment, TEXT("HyperpipesLights"));
+        Lights->SetStaticMesh(Look.LoadedLights);
+        Lights->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Lights->SetCastShadow(false);
+        Lights->SetMobility(Mesh->Mobility);
+        Lights->SetCullDistance(Mesh->LDMaxDrawDistance > 0.f ? Mesh->LDMaxDrawDistance : 20000.f); // as far as the mesh, else 200 m
+        Lights->SetupAttachment(Mesh); // the bands were modelled in the game mesh's own space
+        Lights->RegisterComponent();
+        static bool Logged = false;
+        UE_CLOG(!Logged, LogHyperpipes, Log, TEXT("Dressed %s: its %s was %s instanced"), *Attachment->GetName(), *Mesh->GetClass()->GetName(),
+                Instanced ? TEXT("already") : TEXT("not yet"));
+        Logged = true;
+        return;
+    }
+    static bool Warned = false;
+    UE_CLOG(!Warned, LogHyperpipes, Warning, TEXT("%s keeps the vanilla look: no %s mesh found"), *Attachment->GetName(), *Look.Mesh.ToString());
+    Warned = true;
 }
 
 void CopyProperty(UClass *Owner, const TCHAR *Name, const UObject *From, UObject *To)
@@ -104,21 +298,23 @@ UClass *Load(const FString &Asset) { return LoadClass<UObject>(nullptr, *FString
 void SetUp()
 {
     // ponytail: costs are a first pass, placed like Hyperbelt's; balance once the tiers are playable.
-    const TArray<FItemAmount> Research[Tiers] = {
+    const TArray<FItemAmount> Research[Kinds] = {
         Items({{TEXT("AluminumPlate"), 100}, {TEXT("Plastic"), 200}, {TEXT("Computer"), 25}}),
         Items({{TEXT("AluminumPlate"), 200}, {TEXT("AluminumCasing"), 100}, {TEXT("Computer"), 50}}),
         Items({{TEXT("ComputerSuper"), 50}, {TEXT("MotorLightweight"), 50}, {TEXT("ModularFrameFused"), 50}}),
         Items({{TEXT("FicsiteMesh"), 100}, {TEXT("TimeCrystal"), 50}, {TEXT("QuantumOscillator"), 25}}),
         Items({{TEXT("DarkMatter"), 100}, {TEXT("PressureConversionCube"), 25}, {TEXT("TemporalProcessor"), 25}}),
         Items({{TEXT("SingularityCell"), 50}, {TEXT("TemporalProcessor"), 50}, {TEXT("ModularFrameFused"), 100}}),
+        Items({{TEXT("SingularityCell"), 100}, {TEXT("TemporalProcessor"), 100}, {TEXT("ModularFrameFused"), 200}}),
     };
     // Per pipe, which the build gun scales by length as for vanilla pipes.
-    const TArray<FItemAmount> Build[Tiers] = {
+    const TArray<FItemAmount> Build[Kinds] = {
         Items({{TEXT("AluminumPlate"), 1}, {TEXT("Plastic"), 1}}),
         Items({{TEXT("AluminumPlate"), 1}, {TEXT("Rubber"), 1}}),
         Items({{TEXT("AluminumPlate"), 1}, {TEXT("AluminumPlateReinforced"), 1}}),
         Items({{TEXT("FicsiteMesh"), 1}, {TEXT("TimeCrystal"), 1}}),
         Items({{TEXT("FicsiteMesh"), 1}, {TEXT("DarkMatter"), 1}}),
+        Items({{TEXT("FicsiteMesh"), 1}, {TEXT("SingularityCell"), 1}}),
         Items({{TEXT("FicsiteMesh"), 1}, {TEXT("SingularityCell"), 1}}),
     };
     struct FPart
@@ -137,6 +333,11 @@ void SetUp()
                    FText::Format(NSLOCTEXT("Hyperpipes", "PipeInfo", "Carries up to {0} m³ of fluid per minute.\nUsed to transport fluids."),
                                  FText::AsNumber(FMath::RoundToInt(TierPerMinute[Tier]))),
                    TierPerMinute[Tier], Build[Tier], Tier});
+    // A new Flux pipe runs at Mk.1's limit until a limit is typed in (AHyperpipesSubsystem::Place).
+    Parts.Add({TEXT("HyperpipeMk7"), TEXT("PipelineMk2/Desc_PipelineMK2"), NSLOCTEXT("Hyperpipes", "FluxName", "Hyperpipe Flux"),
+               FText::Format(NSLOCTEXT("Hyperpipes", "FluxInfo", "Carries up to {0} m³ of fluid per minute, at the limit you set: use it to set the limit of its whole run."),
+                             FText::AsNumber(int32(FluxMaxPerMinute))),
+               TierPerMinute[0], Build[Tiers], Tiers});
     Parts.Add({TEXT("Hyperjunction"), TEXT("PipeJunction/Desc_PipelineJunction_Cross"), NSLOCTEXT("Hyperpipes", "JunctionName", "Hyperjunction"),
                NSLOCTEXT("Hyperpipes", "JunctionInfo", "Joins or splits Hyperpipes without slowing them down, up to 60,000 m³ per minute."),
                AttachmentPerMinute, Items({{TEXT("AluminumPlate"), 4}, {TEXT("Plastic"), 4}}), 0});
@@ -144,8 +345,8 @@ void SetUp()
                NSLOCTEXT("Hyperpipes", "PumpInfo", "Lifts fluid up to 50 m, as a Pipeline Pump Mk.2, at up to 60,000 m³ per minute."),
                AttachmentPerMinute, Items({{TEXT("AluminumPlate"), 4}, {TEXT("MotorLightweight"), 1}, {TEXT("Computer"), 1}}), 0});
 
-    UHyperpipesUnlock *Unlocks[Tiers] = {};
-    for (int32 Tier = 0; Tier < Tiers; ++Tier)
+    UHyperpipesUnlock *Unlocks[Kinds] = {};
+    for (int32 Tier = 0; Tier < Kinds; ++Tier)
     {
         UClass *Schematic = Load(FString::Printf(TEXT("Research_HyperpipeMk%d"), Tier + 1));
         if (!Schematic)
@@ -160,6 +361,8 @@ void SetUp()
             Parts[Tier].Name,
             Tier == 0 ? FText::Format(NSLOCTEXT("Hyperpipes", "ResearchFirst", "Unlocks the {0} (up to {1} m³ per minute), the Hyperjunction and the Hyperpump."),
                                       Parts[Tier].Name, FText::AsNumber(FMath::RoundToInt(TierPerMinute[Tier])))
+                  : Tier == Tiers ? FText::Format(NSLOCTEXT("Hyperpipes", "ResearchFlux", "Unlocks the {0}: you set each run's limit, up to {1} m³ per minute."),
+                                                  Parts[Tier].Name, FText::AsNumber(int32(FluxMaxPerMinute)))
                       : FText::Format(NSLOCTEXT("Hyperpipes", "ResearchInfo", "Unlocks the {0}: up to {1} m³ of fluid per minute."), Parts[Tier].Name,
                                       FText::AsNumber(FMath::RoundToInt(TierPerMinute[Tier]))),
             Research[Tier], Icon ? UFGItemDescriptor::GetBigIcon(Icon) : nullptr);
@@ -183,6 +386,13 @@ void SetUp()
         UObject *Defaults = Buildable->GetDefaultObject();
         if (auto *Pipe = Cast<AFGBuildablePipeline>(Defaults))
             Pipe->mFlowLimit = Limit;
+        if (Part.Research == Tiers)
+        {
+            // Usable, so the crosshair shows the configure prompt and E reaches FluxUse.
+            FluxClass = Buildable;
+            if (const auto *Useable = FindFProperty<FBoolProperty>(AFGBuildable::StaticClass(), TEXT("mIsUseable")))
+                Useable->SetPropertyValue_InContainer(Defaults, true);
+        }
         SetText(Defaults, TEXT("mDisplayName"), Part.Name);
         SetText(Defaults, TEXT("mDescription"), Part.Description);
         Descriptor->GetDefaultObject<UHyperpipesDescriptor>()->Setup(Buildable, VanillaDescriptor ? VanillaDescriptor->GetDefaultObject() : nullptr,
@@ -245,6 +455,12 @@ void UHyperpipesSchematic::Setup(const FText &Name, const FText &Description, co
     mSchematicIcon.ImageSize = FVector2D(256.f, 256.f);
 }
 
+UHyperpipesGameInstanceModule::UHyperpipesGameInstanceModule()
+{
+    bRootModule = true;
+    RemoteCallObjects.Add(UHyperpipesRemoteCallObject::StaticClass());
+}
+
 void UHyperpipesGameInstanceModule::DispatchLifecycleEvent(ELifecyclePhase Phase)
 {
     Super::DispatchLifecycleEvent(Phase);
@@ -253,12 +469,33 @@ void UHyperpipesGameInstanceModule::DispatchLifecycleEvent(ELifecyclePhase Phase
     SetUp();
 #if !WITH_EDITOR
     GiveMaterialsBuildEffects();
+    LoadLooks();
     // Our classes only: vanilla pipes, junctions and pumps keep vanilla behaviour.
     SUBSCRIBE_METHOD_VIRTUAL_AFTER(AFGBuildablePipeline::BeginPlay, GetMutableDefault<AFGBuildablePipeline>(), [](AFGBuildablePipeline *Pipe) {
-        if (const float *Limit = LimitOf(Pipe))
-            Scale(*Pipe->GetFluidBox(), *Limit, FMath::Max(1.f, *Limit / FFluidBox::DEFAULT_FLOW_LIMIT));
+        const float *Limit = LimitOf(Pipe);
+        if (!Limit)
+            return;
+        const AHyperpipesSubsystem *Store = IsFlux(Pipe) ? AHyperpipesSubsystem::Get(Pipe) : nullptr;
+        if (const float *Known = Store ? Store->Find(Pipe) : nullptr)
+            Limit = Known;
+        VanillaVolume.Add(Pipe, Pipe->GetFluidBox()->MaxContent);
+        Size(Pipe, *Limit);
+    });
+    SUBSCRIBE_METHOD_VIRTUAL(AFGBuildable::OnUse_Implementation, GetMutableDefault<AFGBuildablePipeline>(), &FluxUse);
+    SUBSCRIBE_METHOD_VIRTUAL(AFGBuildable::GetLookAtDecription_Implementation, GetMutableDefault<AFGBuildablePipeline>(), &FluxLookAt);
+    // A Flux pipe split by a junction, or merged, keeps its limit.
+    SUBSCRIBE_METHOD_AFTER(AFGBuildablePipeline::Split, [](const TArray<AFGBuildablePipeline *> &Pieces, AFGBuildablePipeline *From, float, bool, AActor *) {
+        if (AHyperpipesSubsystem *Store = AHyperpipesSubsystem::Get(From))
+            for (AFGBuildablePipeline *Piece : Pieces)
+                Store->Inherit(From, Piece);
+    });
+    SUBSCRIBE_METHOD_AFTER(AFGBuildablePipeline::Merge, [](AFGBuildablePipeline *const &Merged, TArray<AFGBuildablePipeline *> From, AActor *) {
+        if (AHyperpipesSubsystem *Store = Merged && From.Num() ? AHyperpipesSubsystem::Get(Merged) : nullptr)
+            Store->Inherit(From[0], Merged);
     });
     // Junctions and pumps (the pump's BeginPlay calls this first, then KeepPumpLimit fixes its limit each tick).
+    SUBSCRIBE_METHOD_VIRTUAL(AFGBuildablePipelineAttachment::BeginPlay, GetMutableDefault<AFGBuildablePipelineJunction>(),
+                             [](TCallScope<void (*)(AFGBuildablePipelineAttachment *)> &, AFGBuildablePipelineAttachment *Attachment) { Dress(Attachment); });
     SUBSCRIBE_METHOD_VIRTUAL_AFTER(AFGBuildablePipelineAttachment::BeginPlay, GetMutableDefault<AFGBuildablePipelineJunction>(),
                                    [](AFGBuildablePipelineAttachment *Attachment) {
                                        if (const float *Limit = LimitOf(Attachment))
@@ -267,6 +504,12 @@ void UHyperpipesGameInstanceModule::DispatchLifecycleEvent(ELifecyclePhase Phase
     SUBSCRIBE_METHOD_VIRTUAL_AFTER(AFGBuildablePipelinePump::Factory_Tick, GetMutableDefault<AFGBuildablePipelinePump>(),
                                    [](AFGBuildablePipelinePump *Pump, float) { KeepPumpLimit(Pump); });
 #endif
+}
+
+UHyperpipesWorldModule::UHyperpipesWorldModule()
+{
+    bRootModule = true;
+    ModSubsystems.Add(AHyperpipesSubsystem::StaticClass());
 }
 
 void UHyperpipesWorldModule::DispatchLifecycleEvent(ELifecyclePhase Phase)
@@ -287,9 +530,365 @@ void UHyperpipesWorldModule::DispatchLifecycleEvent(ELifecyclePhase Phase)
         }
         else
             UE_LOG(LogHyperpipes, Error, TEXT("Could not load the Hyperpipes research tree; nothing can be unlocked"));
-        for (int32 Tier = 1; Tier <= Tiers; ++Tier)
+        for (int32 Tier = 1; Tier <= Kinds; ++Tier)
             if (UClass *Schematic = Load(FString::Printf(TEXT("Research_HyperpipeMk%d"), Tier)))
                 mSchematics.AddUnique(Schematic);
     }
     Super::DispatchLifecycleEvent(Phase);
+}
+
+AHyperpipesSubsystem::AHyperpipesSubsystem()
+{
+    ReplicationPolicy = ESubsystemReplicationPolicy::SpawnOnServer_Replicate;
+}
+
+AHyperpipesSubsystem *AHyperpipesSubsystem::Get(const UObject *Context)
+{
+    UWorld *World = Context ? Context->GetWorld() : nullptr;
+    USubsystemActorManager *Manager = World ? World->GetSubsystem<USubsystemActorManager>() : nullptr;
+    return Manager ? Manager->GetSubsystemActor<AHyperpipesSubsystem>() : nullptr;
+}
+
+void AHyperpipesSubsystem::GetLifetimeReplicatedProps(TArray<FLifetimeProperty> &OutLifetimeProps) const
+{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(AHyperpipesSubsystem, Shown);
+}
+
+void AHyperpipesSubsystem::BeginPlay()
+{
+    Super::BeginPlay();
+    if (!HasAuthority())
+        return;
+    if (AFGBuildableSubsystem *Buildables = AFGBuildableSubsystem::Get(GetWorld()))
+        Buildables->BuildableConstructedGlobalDelegate.AddDynamic(this, &AHyperpipesSubsystem::OnBuilt);
+    Records.RemoveAll([](const FHyperpipesRecord &Record) { return !IsValid(Record.Pipe); });
+    for (TActorIterator<AFGBuildablePipeline> It(GetWorld()); It; ++It)
+        if (const float *Known = Find(*It)) // a pipe that began play before the saved records were read has Mk.1's limit
+            ApplyLimit(*It, *Known);
+        else
+            Place(*It);
+    Publish();
+    UE_LOG(LogHyperpipes, Display, TEXT("%d Flux pipes on record"), Records.Num());
+}
+
+void AHyperpipesSubsystem::PreSaveGame_Implementation(int32, int32)
+{
+    Records.RemoveAll([](const FHyperpipesRecord &Record) { return !IsValid(Record.Pipe); });
+}
+
+// ponytail: linear scans; index by pipe if saves with thousands of Flux pipes load slowly.
+const float *AHyperpipesSubsystem::Find(const AFGBuildablePipeline *Pipe) const
+{
+    // A destroyed pipe's address can be handed to a new one; records name the pipe itself, and dead ones are pruned.
+    for (const TArray<FHyperpipesRecord> *List : {&Records, &Shown})
+        for (const FHyperpipesRecord &Record : *List)
+            if (Record.Pipe == Pipe)
+                return &Record.Limit;
+    return nullptr;
+}
+
+void AHyperpipesSubsystem::Record(AFGBuildablePipeline *Pipe, float Limit)
+{
+    for (FHyperpipesRecord &Known : Records)
+        if (Known.Pipe == Pipe)
+        {
+            Known.Limit = Limit;
+            ApplyLimit(Pipe, Limit);
+            return;
+        }
+    FHyperpipesRecord New;
+    New.Pipe = Pipe;
+    New.Limit = Limit;
+    Records.Add(New);
+    ApplyLimit(Pipe, Limit);
+}
+
+void AHyperpipesSubsystem::Publish()
+{
+    TArray<FHyperpipesRecord> Now;
+    for (const FHyperpipesRecord &Record : Records)
+        if (IsValid(Record.Pipe) && Now.Num() < 2048)
+            Now.Add(Record);
+    if (Now != Shown)
+        Shown = MoveTemp(Now);
+}
+
+// A Flux pipe with no record takes its run's limit, or the last one typed in, or Mk.1's.
+void AHyperpipesSubsystem::Place(AFGBuildablePipeline *Pipe)
+{
+    if (!IsFlux(Pipe) || Find(Pipe))
+        return;
+    float Limit = FluxLimit > 0.f ? FluxLimit : *LimitOf(Pipe);
+    for (const UFGPipeConnectionComponent *End : Pipe->GetPipeConnections()) // empty while it is still being spawned
+        if (const AFGBuildablePipeline *Next = JoinedFlux(End))
+            if (const float *Run = Find(Next))
+            {
+                Limit = *Run;
+                break;
+            }
+    Record(Pipe, Limit);
+}
+
+void AHyperpipesSubsystem::OnBuilt(AFGBuildable *Buildable)
+{
+    // Next tick: the build event can come before the new pipe is connected, and its run's limit comes through its ends.
+    if (auto *Pipe = Cast<AFGBuildablePipeline>(Buildable); IsFlux(Pipe))
+        GetWorldTimerManager().SetTimerForNextTick(FTimerDelegate::CreateWeakLambda(this, [this, Weak = TWeakObjectPtr<AFGBuildablePipeline>(Pipe)] {
+            if (Weak.IsValid())
+            {
+                Place(Weak.Get());
+                Publish();
+            }
+        }));
+}
+
+void AHyperpipesSubsystem::Inherit(const AFGBuildablePipeline *From, AFGBuildablePipeline *To)
+{
+    if (!HasAuthority() || !IsFlux(To))
+        return;
+    if (const float *Known = Find(From)) // From may be destroyed by now: only its address is compared
+        Record(To, *Known);
+    else
+        Place(To);
+    Publish();
+}
+
+void AHyperpipesSubsystem::SetRunLimit(AFGBuildablePipeline *Pipe, float PerMinute)
+{
+    if (!HasAuthority() || !IsValid(Pipe) || !IsFlux(Pipe) || !FMath::IsFinite(PerMinute))
+        return;
+    FluxLimit = FMath::RoundToFloat(FMath::Clamp(PerMinute, FluxMinPerMinute, FluxMaxPerMinute)) / 60.f;
+    // The run: every Flux pipe joined end to end with this one. Junctions, pumps, machines and other tiers end it.
+    TArray<AFGBuildablePipeline *> Run{Pipe};
+    TSet<AFGBuildablePipeline *> Seen{Pipe};
+    for (int32 i = 0; i < Run.Num(); ++i)
+    {
+        Record(Run[i], FluxLimit);
+        for (const UFGPipeConnectionComponent *End : Run[i]->GetPipeConnections())
+            if (AFGBuildablePipeline *Next = JoinedFlux(End); Next && !Seen.Contains(Next))
+            {
+                Seen.Add(Next);
+                Run.Add(Next);
+            }
+    }
+    Publish();
+    UE_LOG(LogHyperpipes, Display, TEXT("Flux run of %d set to %.0f m³/min"), Run.Num(), FluxLimit * 60.f);
+}
+
+// Clients: each Flux pipe's limit, for the look-at text, the window and the flow gauge. Runs again as pipes come into range.
+void AHyperpipesSubsystem::OnRep_Shown()
+{
+    for (const FHyperpipesRecord &Record : Shown)
+        if (Record.Pipe)
+            ApplyLimit(Record.Pipe, Record.Limit);
+}
+
+void UHyperpipesRemoteCallObject::GetLifetimeReplicatedProps(TArray<FLifetimeProperty> &OutLifetimeProps) const
+{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(UHyperpipesRemoteCallObject, mForceNetField_UHyperpipesRemoteCallObject);
+}
+
+void UHyperpipesRemoteCallObject::Server_SetLimit_Implementation(AFGBuildablePipeline *Pipe, float PerMinute)
+{
+    if (AHyperpipesSubsystem *Store = AHyperpipesSubsystem::Get(this))
+        Store->SetRunLimit(Pipe, PerMinute);
+}
+
+// The window is Hyperbelt's speed window (same colours, font, buttons and close path), without its plate art.
+namespace
+{
+FLinearColor Hex(const TCHAR *Value) { return FLinearColor(FColor::FromHex(Value)); }
+const FLinearColor TextPrimary = Hex(TEXT("E8E8E8")), TextMuted = Hex(TEXT("ADADAD")), FicsitOrange = Hex(TEXT("E8963C"));
+const FLinearColor Panel = Hex(TEXT("202021")), PanelRaised = Hex(TEXT("333333"));
+FSlateFontInfo Font(float Size, bool bBold = false)
+{
+    Size *= .9f;
+    static TStrongObjectPtr<UFont> Family(LoadObject<UFont>(nullptr, TEXT("/Game/FactoryGame/Interface/Font/DescriptionText.DescriptionText")));
+    return Family.IsValid() ? FSlateFontInfo(Family.Get(), Size, bBold ? TEXT("Bold") : TEXT("Regular"))
+                            : FCoreStyle::GetDefaultFontStyle(bBold ? TEXT("Bold") : TEXT("Regular"), Size);
+}
+TSharedRef<STextBlock> Text(const FText &Value, float Size = 15, FLinearColor Color = TextPrimary, bool bBold = false)
+{
+    return SNew(STextBlock).Text(Value).Font(Font(Size, bBold)).ColorAndOpacity(Color).AutoWrapText(true);
+}
+const FButtonStyle &ButtonStyle()
+{
+    static FButtonStyle Style = [] {
+        FButtonStyle V;
+        V.SetNormal(FSlateColorBrush(PanelRaised));
+        V.SetHovered(FSlateColorBrush(Hex(TEXT("505050"))));
+        V.SetPressed(FSlateColorBrush(FicsitOrange));
+        V.SetDisabled(FSlateColorBrush(Hex(TEXT("242424"))));
+        V.SetNormalPadding(FMargin(10, 5));
+        V.SetPressedPadding(FMargin(10, 5));
+        return V;
+    }();
+    return Style;
+}
+const FEditableTextBoxStyle &InputStyle()
+{
+    static FEditableTextBoxStyle Style = [] {
+        auto V = FCoreStyle::Get().GetWidgetStyle<FEditableTextBoxStyle>(TEXT("NormalEditableTextBox"));
+        V.SetFont(Font(22)).SetForegroundColor(TextPrimary).SetFocusedForegroundColor(TextPrimary).SetBackgroundColor(FLinearColor::White).SetPadding(FMargin(12, 8));
+        V.SetBackgroundImageNormal(FSlateColorBrush(Hex(TEXT("141414"))));
+        V.SetBackgroundImageHovered(FSlateColorBrush(Hex(TEXT("202020"))));
+        V.SetBackgroundImageFocused(FSlateColorBrush(Hex(TEXT("3A2F22"))));
+        V.SetBackgroundImageReadOnly(FSlateColorBrush(Hex(TEXT("242424"))));
+        return V;
+    }();
+    return Style;
+}
+TSharedRef<SWidget> Surface(const TSharedRef<SWidget> &Body, FLinearColor Color = Panel, FMargin Padding = FMargin(12))
+{
+    return SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush(TEXT("GenericWhiteBox"))).BorderBackgroundColor(Color).Padding(Padding)[Body];
+}
+TSharedRef<SWidget> Action(const FText &Label, TFunction<FReply()> Callback, bool bPrimary = false)
+{
+    return SNew(SButton)
+        .ButtonStyle(&ButtonStyle())
+        .ContentPadding(FMargin(10, 5))
+        .ButtonColorAndOpacity(bPrimary ? FicsitOrange : FLinearColor::White)
+        .HAlign(HAlign_Center)
+        .OnClicked_Lambda([Callback] { return Callback(); })
+            [SNew(SScaleBox).Stretch(EStretch::ScaleToFit).StretchDirection(EStretchDirection::DownOnly)
+                 [SNew(STextBlock).Text(Label).Font(Font(14)).ColorAndOpacity(TextPrimary)]];
+}
+} // namespace
+
+UHyperpipesFlowWidget::UHyperpipesFlowWidget(const FObjectInitializer &ObjectInitializer) : Super(ObjectInitializer)
+{
+    mSupportsCaching = false;
+    mSupportsStacking = false;
+    SetIsFocusable(true);
+    mUseKeyboard = true;
+    mUseMouse = true;
+    mCaptureInput = true;
+    mDisablePlayerActions = true;
+    mDisableBuildGunActions = true;
+    mDisablePlayerEquipmentManagement = true;
+    mFlushMouseKeysOnOpen = true;
+    mDesiredHorizontalAlignment = HAlign_Fill;
+    mDesiredVerticalAlignment = VAlign_Fill;
+    mDesiredAlignmentSize = FSlateChildSize(ESlateSizeRule::Fill);
+}
+
+TSharedRef<SWidget> UHyperpipesFlowWidget::RebuildWidget()
+{
+    // Weak: the text below is read every frame, and someone else can dismantle the pipe while the window is open.
+    const TWeakObjectPtr<AFGBuildablePipeline> Pipe = Cast<AFGBuildablePipeline>(mInteractObject);
+    const auto PerMinute = [Pipe] { return FMath::RoundToInt(Pipe.IsValid() ? CurrentPerMinute(Pipe.Get()) : TierPerMinute[0]); };
+    const auto TitleBar = Surface(
+        SNew(SHorizontalBox) + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(16, 0)[Text(NSLOCTEXT("Hyperpipes", "FluxName", "Hyperpipe Flux"), 18)] +
+            SHorizontalBox::Slot().AutoWidth()[SNew(SBox).WidthOverride(54).HeightOverride(42)[Action(FText::FromString(TEXT("×")), [this] { return Close(); })]],
+        Hex(TEXT("3E3E3E")), FMargin(0));
+    const auto Identity = Surface(
+        SNew(SHorizontalBox) + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[Text(NSLOCTEXT("Hyperpipes", "BoxNow", "Current limit"), 16)] +
+            SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(STextBlock).Font(Font(14, true)).ColorAndOpacity(FicsitOrange).Text_Lambda([PerMinute] {
+                return FText::Format(NSLOCTEXT("Hyperpipes", "BoxRate", "{0} M³ / MIN"), FText::AsNumber(PerMinute()));
+            })],
+        PanelRaised, FMargin(16, 10));
+    auto Presets = SNew(SHorizontalBox);
+    for (const int32 Preset : {600, 2400, 6000, 15000, 30000, 60000})
+        Presets->AddSlot().FillWidth(1).Padding(0, 0, Preset == 60000 ? 0 : 6, 0)[Action(FText::AsNumber(Preset), [this, Preset] {
+            if (Field)
+                Field->SetText(FText::FromString(FString::FromInt(Preset)));
+            return FReply::Handled();
+        })];
+    const auto Body = SNew(SVerticalBox) +
+                      SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)[Text(NSLOCTEXT("Hyperpipes", "BoxLabel", "FLOW LIMIT (M³ PER MINUTE)"), 12, TextMuted, true)] +
+                      SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 10)[SAssignNew(Field, SEditableTextBox)
+                                                                                 .Style(&InputStyle())
+                                                                                 .Text(FText::FromString(FString::FromInt(PerMinute())))
+                                                                                 .SelectAllTextWhenFocused(true)
+                                                                                 .OnTextCommitted_Lambda([this](const FText &, ETextCommit::Type Type) {
+                                                                                     if (Type == ETextCommit::OnEnter)
+                                                                                         Apply();
+                                                                                 })] +
+                      SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 12)[Presets] +
+                      SVerticalBox::Slot().AutoHeight()[Text(
+                          FText::Format(NSLOCTEXT("Hyperpipes", "BoxHint", "{0} to {1}. Sets every Flux pipe joined to this one; junctions and pumps end the run."),
+                                        FText::AsNumber(int32(FluxMinPerMinute)), FText::AsNumber(int32(FluxMaxPerMinute))),
+                          12, TextMuted)];
+    const auto Footer = Surface(
+        SNew(SHorizontalBox) +
+            SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 14, 0)[SNew(SBox).MinDesiredWidth(140)[Action(NSLOCTEXT("Hyperpipes", "BoxSet", "Set limit"), [this] { return Apply(); }, true)]] +
+            SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[Text(NSLOCTEXT("Hyperpipes", "BoxKeys", "Enter to set · E or Esc to close"), 12, TextMuted)] +
+            SHorizontalBox::Slot().AutoWidth()[Action(NSLOCTEXT("Hyperpipes", "BoxCancel", "Cancel"), [this] { return Close(); })],
+        PanelRaised, FMargin(14, 10));
+    const auto Window = SNew(SVerticalBox) + SVerticalBox::Slot().AutoHeight()[TitleBar] +
+                        SVerticalBox::Slot().AutoHeight()[Surface(SNew(SVerticalBox) + SVerticalBox::Slot().AutoHeight()[Identity] +
+                                                                      SVerticalBox::Slot().AutoHeight().Padding(0, 8)[Surface(Body, PanelRaised, FMargin(20))] +
+                                                                      SVerticalBox::Slot().AutoHeight()[Footer],
+                                                                  Panel, FMargin(8))];
+    SAssignNew(ContentRoot, SBox)[SNew(SOverlay) + SOverlay::Slot()[Surface(SNullWidget::NullWidget, FLinearColor(0, 0, 0, .38f), FMargin(0))] +
+                                  SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(48)[SNew(SBox).WidthOverride(560)[Window]]];
+    return ContentRoot.ToSharedRef();
+}
+
+void UHyperpipesFlowWidget::NativeConstruct()
+{
+    Super::NativeConstruct();
+    if (Field)
+        FSlateApplication::Get().SetKeyboardFocus(Field);
+}
+
+FReply UHyperpipesFlowWidget::Apply()
+{
+    // Digits only: limits are whole numbers, and thousands separators differ by language.
+    FString Digits;
+    for (const TCHAR Char : Field ? Field->GetText().ToString() : FString())
+        if (FChar::IsDigit(Char))
+            Digits.AppendChar(Char);
+    auto *Player = Cast<AFGPlayerController>(GetOwningPlayer());
+    auto *Pipe = Cast<AFGBuildablePipeline>(mInteractObject);
+    if (auto *Remote = Player && Pipe && !Digits.IsEmpty() ? Player->GetRemoteCallObjectOfClass<UHyperpipesRemoteCallObject>() : nullptr)
+        Remote->Server_SetLimit(Pipe, FCString::Atof(*Digits));
+    return Close();
+}
+
+FReply UHyperpipesFlowWidget::Close()
+{
+    if (bClosing)
+        return FReply::Handled();
+    bClosing = true;
+    if (auto *Player = GetOwningPlayer())
+        if (auto *HUD = Cast<AFGHUD>(Player->GetHUD()))
+            if (auto *GameUI = HUD->GetGameUI())
+                GameUI->PopWidget(this);
+    SetVisibility(ESlateVisibility::Collapsed);
+    if (ContentRoot)
+        ContentRoot->SetContent(SNullWidget::NullWidget);
+    RemoveFromParent();
+    return FReply::Handled();
+}
+
+FReply UHyperpipesFlowWidget::NativeOnPreviewKeyDown(const FGeometry &Geometry, const FKeyEvent &Key)
+{
+    // Before the text field can swallow Escape or type the Use key; not on repeat, so the press that opened it doesn't shut it.
+    const FKey Pressed = Key.GetKey();
+    if (Pressed == EKeys::Escape)
+        return Close();
+    if (!Key.IsRepeat())
+    {
+        const FText Use = UFGInputLibrary::GetInputActionNameAsText(GetOwningPlayer(), FName(TEXT("PlayerActions_Use")));
+        if (Use.IsEmpty() ? Pressed == EKeys::E : UFGInputLibrary::GetAbbreviatedKeyName(Pressed).EqualTo(Use))
+            return Close();
+    }
+    return Super::NativeOnPreviewKeyDown(Geometry, Key);
+}
+
+FReply UHyperpipesFlowWidget::NativeOnKeyDown(const FGeometry &Geometry, const FKeyEvent &Key)
+{
+    return Key.GetKey() == EKeys::Escape ? Close() : Super::NativeOnKeyDown(Geometry, Key);
+}
+
+void UHyperpipesFlowWidget::OnEscapePressed_Implementation() { Close(); }
+
+void UHyperpipesFlowWidget::ReleaseSlateResources(bool bReleaseChildren)
+{
+    Super::ReleaseSlateResources(bReleaseChildren);
+    ContentRoot.Reset();
+    Field.Reset();
 }

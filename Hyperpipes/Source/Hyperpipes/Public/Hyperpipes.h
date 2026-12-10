@@ -2,6 +2,10 @@
 #include "CoreMinimal.h"
 #include "FGBuildSubCategory.h"
 #include "FGRecipe.h"
+#include "FGRemoteCallObject.h"
+#include "FGSaveInterface.h"
+#include "Subsystem/ModSubsystem.h"
+#include "UI/FGInteractWidget.h"
 #include "FGSchematic.h"
 #include "Module/GameInstanceModule.h"
 #include "Module/GameWorldModule.h"
@@ -65,7 +69,7 @@ class HYPERPIPES_API UHyperpipesGameInstanceModule : public UGameInstanceModule
 {
     GENERATED_BODY()
   public:
-    UHyperpipesGameInstanceModule() { bRootModule = true; }
+    UHyperpipesGameInstanceModule();
     virtual void DispatchLifecycleEvent(ELifecyclePhase Phase) override;
 };
 
@@ -74,6 +78,96 @@ class HYPERPIPES_API UHyperpipesWorldModule : public UGameWorldModule
 {
     GENERATED_BODY()
   public:
-    UHyperpipesWorldModule() { bRootModule = true; }
+    UHyperpipesWorldModule();
     virtual void DispatchLifecycleEvent(ELifecyclePhase Phase) override;
+};
+
+/** A Flux pipe and the flow limit typed into its run (m³/s). */
+USTRUCT()
+struct FHyperpipesRecord
+{
+    GENERATED_BODY()
+    UPROPERTY(SaveGame)
+    TObjectPtr<class AFGBuildablePipeline> Pipe;
+    UPROPERTY(SaveGame)
+    float Limit = 0.f;
+    bool operator==(const FHyperpipesRecord &Other) const { return Pipe == Other.Pipe && Limit == Other.Limit; }
+};
+
+/** Each Flux pipe's limit, kept in the save and sent to clients (the game neither saves nor replicates a pipe's limit). */
+UCLASS()
+class HYPERPIPES_API AHyperpipesSubsystem : public AModSubsystem, public IFGSaveInterface
+{
+    GENERATED_BODY()
+  public:
+    AHyperpipesSubsystem();
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty> &OutLifetimeProps) const override;
+    virtual void BeginPlay() override;
+    virtual bool ShouldSave_Implementation() const override { return true; }
+    virtual void PreSaveGame_Implementation(int32 SaveVersion, int32 GameVersion) override;
+
+    static AHyperpipesSubsystem *Get(const UObject *Context);
+    /** The limit a Flux pipe has on record, if any (m³/s). */
+    const float *Find(const class AFGBuildablePipeline *Pipe) const;
+    /** Server: sets a whole run of connected Flux pipes to PerMinute (m³/min). A UFUNCTION so tests and other mods can call it. */
+    UFUNCTION(BlueprintCallable, Category = "Hyperpipes")
+    void SetRunLimit(class AFGBuildablePipeline *Pipe, float PerMinute);
+    /** Server: the pieces a pipe was split or merged into keep its limit. */
+    void Inherit(const class AFGBuildablePipeline *From, class AFGBuildablePipeline *To);
+
+  private:
+    UFUNCTION()
+    void OnBuilt(class AFGBuildable *Buildable);
+    UFUNCTION()
+    void OnRep_Shown();
+    void Place(class AFGBuildablePipeline *Pipe);
+    void Record(class AFGBuildablePipeline *Pipe, float Limit);
+    void Publish();
+
+    UPROPERTY(SaveGame)
+    TArray<FHyperpipesRecord> Records;
+    // ponytail: clients get the first 2,048 records (the engine refuses to replicate a longer array); past that a client
+    // shows the Flux default in look-at text and the window. Fluid moves on the server, so flow is right regardless.
+    UPROPERTY(ReplicatedUsing = OnRep_Shown)
+    TArray<FHyperpipesRecord> Shown;
+    /** Limit a new Flux run starts at: the last one anyone typed in (m³/s). A pipe built onto a run takes the run's. */
+    UPROPERTY(SaveGame)
+    float FluxLimit = 0.f;
+};
+
+/** Carries a client's typed Flux limit to the server. */
+UCLASS(NotBlueprintable)
+class HYPERPIPES_API UHyperpipesRemoteCallObject : public UFGRemoteCallObject
+{
+    GENERATED_BODY()
+  public:
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty> &OutLifetimeProps) const override;
+    UFUNCTION(Server, Reliable)
+    void Server_SetLimit(class AFGBuildablePipeline *Pipe, float PerMinute);
+
+  private:
+    UPROPERTY(Replicated)
+    bool mForceNetField_UHyperpipesRemoteCallObject = false;
+};
+
+/** The Flux flow window (Hyperbelt's speed window, in Slate). mInteractObject is the pipe. */
+UCLASS()
+class HYPERPIPES_API UHyperpipesFlowWidget : public UFGInteractWidget
+{
+    GENERATED_BODY()
+  public:
+    UHyperpipesFlowWidget(const FObjectInitializer &ObjectInitializer);
+    virtual TSharedRef<SWidget> RebuildWidget() override;
+    virtual void NativeConstruct() override;
+    virtual FReply NativeOnPreviewKeyDown(const FGeometry &Geometry, const FKeyEvent &Key) override;
+    virtual FReply NativeOnKeyDown(const FGeometry &Geometry, const FKeyEvent &Key) override;
+    virtual void OnEscapePressed_Implementation() override;
+    virtual void ReleaseSlateResources(bool ReleaseChildren) override;
+
+  private:
+    FReply Apply();
+    FReply Close();
+    TSharedPtr<class SBox> ContentRoot;
+    TSharedPtr<class SEditableTextBox> Field;
+    bool bClosing = false;
 };

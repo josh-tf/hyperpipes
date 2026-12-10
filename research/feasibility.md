@@ -134,3 +134,21 @@ Final check, after the fix:
 | Hyperpump up 40 m: Mk.1 / Mk.6 | exact: 1,200 / 60,000 |
 | Mk.6 + Hyperpump up 100 m, Mk.6 junction up 20 m | 0, as vanilla |
 - Ceiling to remember: 100 m³ boxes give about 100,000/min at 30 Hz, enough for Mk.6. A faster Flux needs bigger ones.
+
+## The Flux (Set 11, 2026-12-10)
+
+The Flux pipe (`Build_HyperpipeMk7`) with each run set through the mod's own `AHyperpipesSubsystem::SetRunLimit`, called by
+name on one pipe per side of the junction or pump, as the flow window does. Four pieces per run; the other three have to
+follow. Log: `mod-0.1.0-set11-flux-2026-12-10.log`.
+
+| Rig | Every piece's limit | Delivered |
+| --- | --- | --- |
+| Set 600, junction, level | 600 | 600 |
+| Set 15,000, no middle, level | 15,000 | 15,000 |
+| Set 60,000, junction, level | 60,000 | 60,000 |
+| Set 60,000, pump, up 40 m | 60,000 | 60,000 |
+
+Each piece's box was rescaled with its limit (9.6 m³ at 600, 962 m³ at 60,000, as the tiers). The "default" rig also ran
+60,000 rather than Mk.1's 1,200: a new Flux takes its run's limit on the tick after it is built, which here came after the
+other rigs had been set, so it took the last limit typed, as designed. The first build crashed reading a pipe's ends while it
+was still spawning; the build event is now handled a tick later.

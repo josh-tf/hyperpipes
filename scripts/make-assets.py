@@ -5,7 +5,7 @@ descriptor and a recipe. Names, limits, costs and unlocks are set at runtime (Hy
 """
 import unreal
 
-TIERS = range(1, 7)
+TIERS = range(1, 8)  # Mk.1 to Mk.6, then the Flux as Mk7
 tools = unreal.AssetToolsHelpers.get_asset_tools()
 base = "/Game/FactoryGame/Buildable/Factory/"
 
@@ -73,6 +73,98 @@ for tier in TIERS:
         raise RuntimeError("Could not save Build_HyperpipeMk%d" % tier)
     if unreal.get_default_object(pipe.generated_class()).get_editor_property("mSplineMeshMaterial") != material:
         raise RuntimeError("Build_HyperpipeMk%d did not keep its material" % tier)
+
+# Hyperjunction and Hyperpump: the game's own meshes keep their eight UV sets (the pump's material animates its pistons
+# through them), so they are not re-imported. Hyperpipes.cpp gives them these materials, child instances of the game's
+# own with our textures (scripts/make-textures.py), and attaches our light bands (scripts/make-lights.py) to each.
+ACCENT_GLOW = unreal.LinearColor(0.45, 0.2, 1.0, 1.0)  # the accent violet; glow kept at or below 1 (brighter washes out)
+mesh_options = unreal.FbxImportUI()
+mesh_options.import_mesh = True
+mesh_options.import_as_skeletal = False
+mesh_options.mesh_type_to_import = unreal.FBXImportType.FBXIT_STATIC_MESH
+mesh_options.import_materials = False
+mesh_options.import_textures = False
+mesh_options.static_mesh_import_data.combine_meshes = True
+mesh_options.static_mesh_import_data.auto_generate_collision = False  # the game's mesh beneath does the colliding
+mesh_options.static_mesh_import_data.generate_lightmap_u_vs = False
+mesh_options.static_mesh_import_data.normal_import_method = unreal.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS
+
+
+def import_task(filename, options=None, factory=None):
+    task = unreal.AssetImportTask()
+    task.filename = str(derived / filename)
+    task.destination_path, task.automated, task.replace_existing, task.save = "/Hyperpipes", True, True, True
+    if options:
+        task.options = options
+    if factory:
+        task.factory = factory
+    return task
+
+
+def load(name):
+    asset = unreal.EditorAssetLibrary.load_asset("/Hyperpipes/" + name)
+    if asset is None:
+        raise RuntimeError("Import failed: " + name)
+    return asset
+
+
+def material_instance(name, parent_path, textures, vectors):
+    parent = unreal.EditorAssetLibrary.load_asset(base + parent_path)
+    if parent is None:
+        raise RuntimeError("Missing the game's " + parent_path)
+    material = tools.create_asset(name, "/Hyperpipes", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    L.set_material_instance_parent(material, parent)
+    # The setters' return values are unreliable (False for parameters that exist), so each value is read back instead.
+    for parameter, texture in textures.items():
+        L.set_material_instance_texture_parameter_value(material, parameter, load(texture))
+    for parameter, colour in vectors.items():
+        L.set_material_instance_vector_parameter_value(material, parameter, colour)
+    L.update_material_instance(material)
+    for parameter, texture in textures.items():
+        if L.get_material_instance_texture_parameter_value(material, parameter) != load(texture):
+            raise RuntimeError("%s did not take texture %s" % (name, parameter))
+    for parameter, colour in vectors.items():
+        got = L.get_material_instance_vector_parameter_value(material, parameter)
+        if max(abs(got.r - colour.r), abs(got.g - colour.g), abs(got.b - colour.b)) > 1e-3:
+            raise RuntimeError("%s did not take colour %s" % (name, parameter))
+    if not unreal.EditorAssetLibrary.save_loaded_asset(material):
+        raise RuntimeError("Could not save " + name)
+    return material
+
+
+LIGHT_MESHES = ("SM_HyperjunctionLights", "SM_HyperpumpLights")
+TEXTURES = ["T_Hyperjunction_BC", "T_Hyperjunction_Refl", "T_Hyperpump_BC", "T_Hyperpump_Refl", "T_Hyperlights_BC",
+            "T_Hyperlights_Refl", "T_Hyperlights_AOMasks", "T_Hyperlights_N"]
+tools.import_asset_tasks([import_task(name + ".obj", mesh_options, unreal.FbxFactory()) for name in LIGHT_MESHES]
+                         + [import_task(name + ".png") for name in TEXTURES])
+for name in TEXTURES:
+    texture = load(name)
+    if name.endswith(("_Refl", "_AOMasks")):
+        texture.set_editor_property("srgb", False)
+        texture.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_MASKS)
+    elif name.endswith("_N"):
+        texture.set_editor_property("srgb", False)
+        texture.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP)
+    if name.startswith("T_Hyperlights"):
+        texture.set_editor_property("filter", unreal.TextureFilter.TF_NEAREST)  # 16 px bands: keep their edges hard
+    unreal.EditorAssetLibrary.save_loaded_asset(texture)
+material_instance("MI_Hyperjunction", "PipeJunction/Material/MI_PipeJunction",
+                  {"Albedo": "T_Hyperjunction_BC", "ReflectionMap": "T_Hyperjunction_Refl"}, {"Emissive Color": ACCENT_GLOW})
+material_instance("MI_Hyperpump", "PipePumpMk2/Material/MI_Pump_MK2",
+                  {"Albedo": "T_Hyperpump_BC", "Relf": "T_Hyperpump_Refl"}, {"LiquidColor": ACCENT_GLOW})
+lights = material_instance("MI_Hyperlights", "PipeJunction/Material/MI_PipeJunction",
+                           {"Albedo": "T_Hyperlights_BC", "ReflectionMap": "T_Hyperlights_Refl", "AOMasks": "T_Hyperlights_AOMasks",
+                            "Normal": "T_Hyperlights_N"}, {"Emissive Color": ACCENT_GLOW})
+for name, low, high in (("SM_HyperjunctionLights", 120, 140), ("SM_HyperpumpLights", 240, 260)):
+    mesh = load(name)
+    extent = mesh.get_bounds().box_extent  # half the bands' span along X: junction 129 cm, pump 250 cm
+    if not low < extent.x < high:
+        raise RuntimeError("%s was imported with the wrong size or axes: %s" % (name, extent))
+    if len(mesh.static_materials) != 1:
+        raise RuntimeError("%s has %d material slots, expected 1" % (name, len(mesh.static_materials)))
+    mesh.set_material(0, lights)
+    if not unreal.EditorAssetLibrary.save_loaded_asset(mesh):
+        raise RuntimeError("Could not save " + name)
 
 # The MAM research tree: one column, Mk.1 at the top, each leading to the next. The node data is a Blueprint struct,
 # so it is filled in from text with the game's own field names (as Hyperbelt's make-assets.py).

@@ -1,7 +1,9 @@
 # Models and textures
 
-Each Hyperpipe tier is the game's Mk.2 pipe with its own textures, and the Hyperjunction and Hyperpump are the game's
-cross junction and Mk.2 pump with tier accents. The game's files are not in this repo: export them once into
+Each Hyperpipe tier is the game's Mk.2 pipe with its own textures. The Hyperjunction and Hyperpump are the game's cross
+junction and Mk.2 pump with violet accents in their textures, plus glowing light bands and a diamond mark on top, built
+as a separate mesh (`scripts/make-lights.py`) that the mod attaches to the game's own mesh at runtime. The game's meshes
+are never re-imported: they carry eight UV sets, and the pump's material animates its pistons through them. The game's files are not in this repo: export them once into
 `vanilla/` (git-ignored) before building.
 
 1. Install [FModel](https://fmodel.app). Settings > General: archive directory `<Satisfactory>/FactoryGame/Content/Paks`,
@@ -20,3 +22,10 @@ cross junction and Mk.2 pump with tier accents. The game's files are not in this
      one), to frame our icons against.
 
 All paths are under `FactoryGame/Content/FactoryGame/Buildable/Factory/` in FModel.
+
+`scripts/build.sh` then runs `make-textures.py` and `make-lights.py` (both write into `assets/derived/`, git-ignored)
+before the editor imports their output. To look at a change without a game build, render it in Blender:
+
+```bash
+blender -b --factory-startup --python scripts/render-preview.py -- preview/angles --angles --only=junction-vs --only=pump-vs
+```
