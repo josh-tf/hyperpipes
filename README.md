@@ -12,7 +12,6 @@ Built for Satisfactory 1.2.6 (CL520140) with SML 3.12.1. Windows client, plus Wi
 
 1. Research the **Hyperpipes** tree in the MAM, one tier at a time. Mk.1 also unlocks the Hyperjunction and Hyperpump.
 2. Build them from the build menu's **Hyperpipes** section.
-3. Look at a placed Hyperpipe to see its limit.
 
 | Tier | Limit | Research (MAM) | Pipe |
 | --- | --- | --- | --- |

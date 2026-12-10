@@ -1,0 +1,59 @@
+<!-- ficsit.app listing for Hyperpipes. Short description (max 128 characters):
+Six tiers of pipe up to 60,000 m³/min, plus the Flux, and a Hyperjunction and Hyperpump that keep up, even on a climb.
+-->
+<img alt="Hyperpipes" src="https://raw.githubusercontent.com/josh-tf/hyperpipes/main/docs/media/banner.png" width="860">
+
+**Pipes as fast as your trunk lines need.**
+
+Six new tiers of pipe, built on the game's Mk.2 pipe with their own tier markings, plus the Flux, whose limit you type into each run. From 1,200 up to 60,000 m³ of fluid a minute, with a Hyperjunction and a Hyperpump that never cap a run.
+
+## What you get
+
+<img alt="Hyperpipe Mk.1 to Mk.6 and the Flux, with their limits: 1,200, 2,400, 6,000, 15,000, 30,000 and 60,000 m³ a minute, and 600 to 60,000 on the Flux" src="https://raw.githubusercontent.com/josh-tf/hyperpipes/main/docs/media/lineup-pipes.png" width="860">
+
+- **Six tiers of pipe**, each with a fixed limit, from 1,200 to 60,000 m³ a minute.
+- **The Flux:** use a placed one and type in a limit, from 600 to 60,000 m³ a minute, for its whole run.
+- **Hyperjunction:** joins and splits Hyperpipes at up to 60,000 m³ a minute.
+- **Hyperpump:** lifts 50 m, as a Pipeline Pump Mk.2, at up to 60,000 m³ a minute.
+
+Unlocks through the **Hyperpipes** research tree in the MAM.
+
+## How it's different
+
+Raising a pipe's flow limit isn't enough on its own. Each piece of pipe can only pass so much fluid per tick for what it holds, the game's junctions and pumps cap a run at their own limits, and a pump climb needs room for the pressure. Hyperpipes sizes every piece for its tier, gives the Hyperjunction and Hyperpump the full 60,000, and keeps the pump from resetting its own limit. Every tier was measured on a dedicated server at its full rate, level and up a 48 m pump climb.
+
+## Quick start
+
+1. Research **Hyperpipe Mk.1** in the MAM. It also unlocks the Hyperjunction and Hyperpump.
+2. Build them from the build menu's **Hyperpipes** section.
+
+| Tier | Limit | Research (MAM) | Pipe |
+| --- | --- | --- | --- |
+| Mk.1 | 1,200 m³/min | 100 Alclad Aluminum Sheet, 200 Plastic, 25 Computer | 1 Alclad Aluminum Sheet, 1 Plastic |
+| Mk.2 | 2,400 m³/min | 200 Alclad Aluminum Sheet, 100 Aluminum Casing, 50 Computer | 1 Alclad Aluminum Sheet, 1 Rubber |
+| Mk.3 | 6,000 m³/min | 50 Supercomputer, 50 Turbo Motor, 50 Fused Modular Frame | 1 Alclad Aluminum Sheet, 1 Heat Sink |
+| Mk.4 | 15,000 m³/min | 100 Ficsite Trigon, 50 Time Crystal, 25 Superposition Oscillator | 1 Ficsite Trigon, 1 Time Crystal |
+| Mk.5 | 30,000 m³/min | 100 Dark Matter Crystal, 25 Pressure Conversion Cube, 25 Neural-Quantum Processor | 1 Ficsite Trigon, 1 Dark Matter Crystal |
+| Mk.6 | 60,000 m³/min | 50 Singularity Cell, 50 Neural-Quantum Processor, 100 Fused Modular Frame | 1 Ficsite Trigon, 1 Singularity Cell |
+| Flux | 600 to 60,000, per run | 100 Singularity Cell, 100 Neural-Quantum Processor, 200 Fused Modular Frame | 1 Ficsite Trigon, 1 Singularity Cell |
+| Hyperjunction | 60,000 m³/min | with Mk.1 | 4 Alclad Aluminum Sheet, 4 Plastic |
+| Hyperpump | 60,000 m³/min, 50 m lift | with Mk.1 | 4 Alclad Aluminum Sheet, 1 Turbo Motor, 1 Computer |
+
+A machine's own pipe port still moves at most 600 m³ a minute, as in vanilla, so fast pipes pay off on trunk lines that gather many machines, extractors or packagers. A long, fast run takes a few minutes to fill before it delivers at full rate.
+
+## Compatibility
+
+Built for Satisfactory 1.2.6 (CL520140) with SML 3.12.1. Windows client, plus Windows and Linux dedicated servers; use the same mod version on host and clients. Beta: keep a backup of your saves.
+
+## Learn more
+
+[Source](https://github.com/josh-tf/hyperpipes) · [Report a problem](https://github.com/josh-tf/hyperpipes/issues)
+
+## See also
+
+- **[Hyperbelt](https://ficsit.app/mod/Hyperbelt)**: six tiers of conveyor belt and lift, up to 240,000 items a minute.
+- **[Teleport Logistics](https://ficsit.app/mod/TeleportLogistics)**: send items and fluids between distant factories over named routes, and travel between your outposts.
+
+## Credits
+
+Pipe, junction and pump models are the game's own, with per-tier markings and added lights. Satisfactory and FICSIT belong to Coffee Stain; this is an unofficial mod.
