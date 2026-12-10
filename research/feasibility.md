@@ -152,3 +152,29 @@ Each piece's box was rescaled with its limit (9.6 m³ at 600, 962 m³ at 60,000,
 60,000 rather than Mk.1's 1,200: a new Flux takes its run's limit on the tick after it is built, which here came after the
 other rigs had been set, so it took the last limit typed, as designed. The first build crashed reading a pipe's ends while it
 was still spawning; the build event is now handled a tick later.
+
+## Pipe volume for fill time and climbs (Sets 12 and 13, 2026-12-10)
+
+Pipes used to hold up to 100x vanilla (962 m³ per Mk.6 piece), so a run fed by a 600 m³/min machine took many minutes to fill
+before it delivered or a pump showed any head lift. Each piece now holds `max(vanilla, limit x VolumePerLimit)`.
+
+- **0.12 (twice the level-flow need): level runs fine, climbs not.** Fed at 600 m³/min (Set 12, `PipeFlowTest`), every level
+  run delivered within about 12 s. But a Hyperpump climb gave two thirds of the tier: Mk.6 up 40 m 40,152, up 20 m 49,169
+  (also found by the Hyperspawner session).
+- **The rig matters.** `PipeFlowTest`'s sink empties its box every tick, which sucks fluid up a climb and hides this. Set 13
+  uses real Hyperspawner fluid spawners and sinks instead (`~/scratch/hyperpipes-test/fluidtest`, from the Hyperspawner
+  session's rig): the sink takes only what arrives, as a machine does.
+- **Volume is what a climb needs, not pump pressure or pump size.** Mk.6 up 40 m (m³ per pipe piece → delivered): 120 → 40,152;
+  250, 300, 400, 500, 962 → 60,000. A 500 m³ pump box changed nothing. At 48 m (the pump's limit is 50): 250 gave the full rate
+  with the pipes after the pump 129% full of their 140% maximum, 400 at 116%. `VolumePerLimit` is 0.4 (400 m³ for Mk.6).
+
+Final check, the mod's own volumes, Hyperspawner spawner at unlimited into a sink:
+
+| Rig | Delivered (m³/min) |
+| --- | --- |
+| Hyperpump up 48 m, 4 pieces each side: Mk.1 to Mk.6 | 1,200 / 2,400 / 6,000 / 15,000 / 30,000 / 60,000 |
+| Mk.6 Hyperpump up 20 m; up 48 m in 2 steep pieces | 60,000; 60,000 |
+| Hyperjunction level: Mk.1 / Mk.6 | 1,200 / 60,000 |
+
+A Mk.6 run of 8 pieces plus a pump now holds about 3,300 m³ against 7,800 before: fed at 600 m³/min it fills in about 5½
+minutes instead of 13. A shorter run, or one fed by several machines, fills proportionally faster.

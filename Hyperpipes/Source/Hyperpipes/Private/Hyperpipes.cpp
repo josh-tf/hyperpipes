@@ -69,10 +69,11 @@ void Scale(FFluidBox &Box, float Limit, float Volume)
     Box.MaxContent *= Volume;
 }
 
-// A pipe holds what its rate needs, not 100x vanilla: a box passes about 1,000 m³/min per m³ at 30 Hz (feasibility.md,
-// Set 10), so a limit of L m³/s needs L * 0.06 m³; 0.12 is twice that, which still covers a server slowed to 15 Hz.
-// Never less than the piece holds in vanilla (its length sets that). Less to fill means a fed run delivers and lifts sooner.
-constexpr float VolumePerLimit = 0.12f;
+// A pipe holds what its rate and a climb need, not 100x vanilla. Level, a box passes about 1,000 m³/min per m³ at 30 Hz
+// (feasibility.md, Set 10), so L m³/s needs L * 0.06 m³; but a Hyperpump climb needs the boxes after it to hold more pressure:
+// at 0.12 a Mk.6 pump gave 2/3 of 60,000 up 40 m, at 0.25 the full rate up 48 m with pipes 129% full of 140%, at 0.4 at 116%
+// (Set 13). Never less than the piece holds in vanilla. Less to fill means a fed run delivers and lifts sooner.
+constexpr float VolumePerLimit = 0.4f;
 TMap<TWeakObjectPtr<const AFGBuildablePipeline>, float> VanillaVolume; // ponytail: one entry per pipe ever begun, never pruned
 void Size(AFGBuildablePipeline *Pipe, float Limit)
 {
