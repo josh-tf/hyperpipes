@@ -1,0 +1,46 @@
+// The README / ficsit.app banner, the pipe lineup and the 512px logo (docs/media), composed from scripts/make-media.py's
+// renders, as Hyperbelt's. Run: node scripts/make-banner.mjs   (needs Playwright's Chromium; OpenSans Bold from FONT)
+import {readFile} from 'node:fs/promises';
+const env = process.env;
+const {chromium} = await import(env.PLAYWRIGHT ?? '/home/dev/.claude/skills/playwright-skill/node_modules/playwright/index.mjs');
+const FONT = env.FONT ?? new URL('../../teleportlogistics/assets/vendor/OpenSans/OpenSans-Bold.ttf', import.meta.url).pathname;
+const media = new URL('../docs/media/', import.meta.url).pathname;
+const b64 = async p => (await readFile(p)).toString('base64');
+const img = async n => `data:image/png;base64,${await b64(media + `render-${n}.png`)}`;
+const face = await b64(FONT);
+const PIPES = []; for (let t = 1; t <= 7; t++) PIPES.push(await img('pipe-mk' + t));
+const [RUNS, JUNCTION, PUMP] = [await img('pipe-runs'), await img('junction'), await img('pump')];
+// Tier light colours, Mk.1 to Flux (make-textures.py TIER_COLOURS), and the junction and pump's accent.
+const colours = ['#28d7ff', '#ffaa1e', '#ff32c8', '#46ff5a', '#ff3c2d', '#965aff', '#ebf0ff'], rainbow = colours.join(',');
+const TIERS = [['Mk.1', '1,200'], ['Mk.2', '2,400'], ['Mk.3', '6,000'], ['Mk.4', '15,000'], ['Mk.5', '30,000'], ['Mk.6', '60,000'], ['Flux', '600 to 60,000']];
+const css = `@font-face{font-family:Plate;src:url(data:font/ttf;base64,${face});font-weight:700}
+*{box-sizing:border-box}body{margin:0;overflow:hidden;font-family:Arial,sans-serif;
+background:#1a2733;background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:100px 100px,100px 100px,20px 20px,20px 20px}
+img{filter:drop-shadow(0 14px 18px rgba(0,0,0,.45))}.t{font:700 74px/1 Plate;color:#f2f4f6;text-shadow:0 4px 10px #0009}`;
+const pages = {
+  'banner.png': [1600, 400, `<div style="display:flex;align-items:center;justify-content:space-between;height:100%;padding:0 50px 0 90px">
+    <div><div style="font:700 14px Plate;letter-spacing:.3em;color:#7f97aa;margin-bottom:18px">SCHEMATIC // LOGISTICS</div>
+      <div style="font:700 88px/1 Plate;letter-spacing:.055em;color:#f2f4f6">HYPERPIPES</div>
+      <div style="white-space:nowrap;font-size:26px;color:#c9d6e0;margin-top:20px">Six tiers and the Flux. Up to 60,000 m³ a minute.</div>
+      <div style="height:6px;width:340px;margin-top:22px;border-radius:3px;background:linear-gradient(90deg,${rainbow})"></div></div>
+    <div style="display:flex;align-items:center;gap:26px"><img src="${RUNS}" style="width:560px">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:6px"><img src="${PUMP}" style="width:250px"><img src="${JUNCTION}" style="width:170px"></div></div></div>`],
+  // Listing graphic: every pipe, labelled with its limit.
+  'lineup-pipes.png': [860, 440, `<div style="height:100%;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:14px 6px;padding:0 20px">
+    ${PIPES.map((p, i) => `<div style="width:200px;text-align:center"><img src="${p}" style="width:180px"><div style="font:700 17px Plate;color:${colours[i]};margin-top:4px">${TIERS[i][0]}</div><div style="font:700 13px Plate;color:#9fb3c3">${TIERS[i][1]} m³/min</div></div>`).join('')}</div>`],
+  'logo.png': [512, 512, `<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:22px 0 26px">
+    <div class=t style="font-size:66px">HYPERPIPES</div>
+    <div style="position:relative;width:470px;height:300px"><img src="${RUNS}" style="position:absolute;left:0;top:0;width:470px">
+      <img src="${PUMP}" style="position:absolute;right:0;bottom:-6px;width:210px"></div>
+    <div class=t style="font-size:46px">UP TO 60k M³/MIN!</div></div>`],
+};
+const browser = await chromium.launch(env.CHROME ? {executablePath: env.CHROME} : {});
+for (const [name, [w, h, body]] of Object.entries(pages)) {
+  const page = await browser.newPage({viewport: {width: w, height: h}, deviceScaleFactor: 2});
+  await page.setContent(`<style>${css}body{width:${w}px;height:${h}px}</style>${body}`);
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({path: media + name});
+  await page.close();
+}
+await browser.close();
+console.log('banner.png, lineup-pipes.png and logo.png written to', media);

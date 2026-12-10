@@ -1,8 +1,60 @@
 # Hyperpipes
 
-An unofficial Satisfactory mod, in the style of [Hyperbelt](https://github.com/josh-tf/hyperbelt): six tiers of pipe
-from 1,200 to 60,000 m³ a minute, plus a Hyperjunction and a Hyperpump that never cap a run. Work in progress.
+![Hyperpipes](docs/media/banner.png)
 
-- Build: `scripts/build.sh` (or `scripts/build hyperpipes` from the folder above). Generates the Blueprint classes with
-  `scripts/make-assets.py`, then packages Win64 client and Win64/Linux servers.
-- How fast pipes work, and the tests behind it: [research/feasibility.md](research/feasibility.md).
+An unofficial [Satisfactory](https://www.satisfactorygame.com/) mod, a companion to [Hyperbelt](https://github.com/josh-tf/hyperbelt). Six tiers of pipe, from 1,200 up to 60,000 m³ of fluid a minute, plus the Flux, whose limit you type into each run, and a Hyperjunction and Hyperpump that keep up with all of them.
+
+Built for Satisfactory 1.2.6 (CL520140) with SML 3.12.1. Windows client, plus Windows and Linux dedicated servers. In beta.
+
+**Why it keeps up.** Raising a pipe's flow limit isn't enough on its own: each piece of pipe can only pass so much fluid per tick for the fluid it holds, and the game's junctions and pumps cap a run at their own vanilla limit. Hyperpipes sizes each piece for its tier's rate (never smaller than vanilla), gives the Hyperjunction and Hyperpump the 60,000 limit and room to match, and keeps the pump's limit from being reset each tick. Every rate below was measured on a dedicated server, level and climbing.
+
+## Get started
+
+1. Research the **Hyperpipes** tree in the MAM, one tier at a time. Mk.1 also unlocks the Hyperjunction and Hyperpump.
+2. Build them from the build menu's **Hyperpipes** section.
+3. Look at a placed Hyperpipe to see its limit.
+
+| Tier | Limit | Research (MAM) | Pipe |
+| --- | --- | --- | --- |
+| Mk.1 | 1,200 m³/min | 100 Alclad Aluminum Sheet, 200 Plastic, 25 Computer | 1 Alclad Aluminum Sheet, 1 Plastic |
+| Mk.2 | 2,400 m³/min | 200 Alclad Aluminum Sheet, 100 Aluminum Casing, 50 Computer | 1 Alclad Aluminum Sheet, 1 Rubber |
+| Mk.3 | 6,000 m³/min | 50 Supercomputer, 50 Turbo Motor, 50 Fused Modular Frame | 1 Alclad Aluminum Sheet, 1 Heat Sink |
+| Mk.4 | 15,000 m³/min | 100 Ficsite Trigon, 50 Time Crystal, 25 Superposition Oscillator | 1 Ficsite Trigon, 1 Time Crystal |
+| Mk.5 | 30,000 m³/min | 100 Dark Matter Crystal, 25 Pressure Conversion Cube, 25 Neural-Quantum Processor | 1 Ficsite Trigon, 1 Dark Matter Crystal |
+| Mk.6 | 60,000 m³/min | 50 Singularity Cell, 50 Neural-Quantum Processor, 100 Fused Modular Frame | 1 Ficsite Trigon, 1 Singularity Cell |
+| Flux | 600 to 60,000, per run | 100 Singularity Cell, 100 Neural-Quantum Processor, 200 Fused Modular Frame | 1 Ficsite Trigon, 1 Singularity Cell |
+| Hyperjunction | 60,000 m³/min | with Mk.1 | 4 Alclad Aluminum Sheet, 4 Plastic |
+| Hyperpump | 60,000 m³/min, 50 m lift | with Mk.1 | 4 Alclad Aluminum Sheet, 1 Turbo Motor, 1 Computer |
+
+Pipe costs are per piece, scaled by length as the game's own pipes are.
+
+![Hyperpipe Mk.1 to Mk.6 and the Flux](docs/media/lineup-pipes.png)
+
+**The Hyperpipe Flux** has no fixed limit. Use a placed one (the interact key) and type a limit from 600 to 60,000 m³ a minute: every Flux pipe joined to it takes that limit, up to the next junction or pump. E or Esc closes the window. The save keeps each run's limit.
+
+**The Hyperpump** lifts fluid 50 m, as a Pipeline Pump Mk.2, at the full 60,000.
+
+A machine's own pipe port still moves at most 600 m³ a minute, as in vanilla. Fast pipes pay off on trunk lines that gather many machines, extractors or packagers onto one run.
+
+[Report a problem](https://github.com/josh-tf/hyperpipes/issues)
+
+Use the same mod version on host and clients, and keep a backup of saves you test with.
+
+## See also
+
+- **[Hyperbelt](https://ficsit.app/mod/Hyperbelt)** ([GitHub](https://github.com/josh-tf/hyperbelt)): six tiers of conveyor belt and lift, up to 240,000 items a minute.
+- **[Teleport Logistics](https://ficsit.app/mod/TeleportLogistics)** ([GitHub](https://github.com/josh-tf/teleport-logistics)): send items and fluids between distant factories over named routes, and travel between your outposts.
+
+## Development
+
+```sh
+bash scripts/build.sh
+```
+
+The banner, lineup and logo in `docs/media` come from `scripts/make-media.py` (renders) and `node scripts/make-banner.mjs` (layout).
+
+[Models and lights](docs/models.md) · [Flow research and tests](research/feasibility.md)
+
+## Credits
+
+Pipe, junction and pump models are the game's own, with per-tier markings and added lights. Satisfactory and FICSIT belong to Coffee Stain.
