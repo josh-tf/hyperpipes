@@ -11,7 +11,7 @@ Built for Satisfactory 1.2.6 (CL520140) with SML 3.12.1. Windows client, plus Wi
 ## Get started
 
 1. Research the **Hyperpipes** tree in the MAM, one tier at a time. Mk.1 also unlocks the Hyperjunction, Hyper T-Junction, Hyperpump and Hyper Fluid Buffers.
-2. Build them from the build menu's **Hyperpipes** section.
+2. Build them from the build menu's **Hyperpipes** section, after the Mk.2 pipes in Logistics. Prefer them in one place? Pause menu > **Mods** > **Hyperpipes** > **Show in the Hyper build menu tab** moves them to their own **Hyper** tab, shared with Hyperbelt and Hyperspawner when installed.
 
 | Tier | Default limit | Research (MAM) | Pipe |
 | --- | --- | --- | --- |

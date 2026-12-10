@@ -7,7 +7,7 @@ First public release. Beta: keep a backup of your saves.
 - **Hyperjunction**, **Hyper T-Junction** and **Hyperpump** at up to 60,000 m³ a minute. The Hyperpump lifts 50 m, as a Pipeline Pump Mk.2, at every tier's full rate.
 - **Hyper Fluid Buffer** and **Hyper Industrial Fluid Buffer:** 400 and 2,400 m³, filling and draining at up to 60,000 m³ a minute (the game's buffers manage 600).
 - **Settings** under Session Settings in the pause menu: each tier's limit, from 600 to 60,000 m³ a minute, and each Hyper buffer's capacity, up to 20,000 and 100,000 m³. Kept per save and applied straight away.
-- **Unlocks** through the Hyperpipes research tree in the MAM.
+- **Unlocks** through the Hyperpipes research tree in the MAM. Parts sit after the Mk.2 pipes in the build menu. Prefer them in one place? Pause menu > **Mods** > **Hyperpipes** > **Show in the Hyper build menu tab** moves them to their own **Hyper** tab, shared with Hyperbelt and Hyperspawner when installed.
 
 A machine's own pipe port still moves at most 600 m³ a minute, as in vanilla.
 

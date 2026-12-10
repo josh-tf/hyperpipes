@@ -15,7 +15,7 @@ Six new tiers of pipe, built on the game's Mk.2 pipe with their own tier marking
 - **The Flux:** use a placed one and type in a limit, from 600 to 60,000 m³ a minute, for its whole run.
 - **Hyperjunction** and **Hyper T-Junction:** join and split Hyperpipes four or three ways at up to 60,000 m³ a minute.
 - **Hyperpump:** lifts 50 m, as a Pipeline Pump Mk.2, at up to 60,000 m³ a minute.
-- **Hyper Fluid Buffer** and **Hyper Industrial Fluid Buffer:** hold 400 and 2,400 m³, as the game's, and fill and drain at up to 60,000 m³ a minute instead of 600.
+- **Hyper Fluid Buffer** and **Hyper Industrial Fluid Buffer:** hold 400 and 2,400 m³ by default, as the game's, and fill and drain at up to 60,000 m³ a minute instead of 600.
 - **Settings:** each tier's limit (600 to 60,000) and each Hyper buffer's capacity (up to 20,000 and 100,000 m³) are per-save sliders under Session Settings in the pause menu, applied straight away.
 
 Unlocks through the **Hyperpipes** research tree in the MAM.
@@ -27,7 +27,7 @@ Raising a pipe's flow limit isn't enough on its own. Each piece of pipe can only
 ## Quick start
 
 1. Research **Hyperpipe Mk.1** in the MAM. It also unlocks the junctions, pump and buffers.
-2. Build them from the build menu's **Hyperpipes** section.
+2. Build them from the build menu's **Hyperpipes** section, after the Mk.2 pipes in Logistics. Prefer them in one place? Pause menu > **Mods** > **Hyperpipes** > **Show in the Hyper build menu tab** moves them to their own **Hyper** tab, shared with Hyperbelt and Hyperspawner when installed.
 
 | Tier | Default limit | Research (MAM) | Pipe |
 | --- | --- | --- | --- |
