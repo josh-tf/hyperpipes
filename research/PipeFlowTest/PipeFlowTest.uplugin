@@ -1,0 +1,21 @@
+{
+  "FileVersion": 3,
+  "Version": 0,
+  "VersionName": "0.0.1",
+  "SemVersion": "0.0.1",
+  "FriendlyName": "Pipe Flow Test",
+  "Description": "Throwaway test: builds pipe rigs on a dedicated server and logs how much fluid each moves at raised flow limits. Not for normal play.",
+  "CreatedBy": "josh-tf",
+  "Category": "Logistics",
+  "CanContainContent": false,
+  "EnabledByDefault": true,
+  "IsBetaVersion": true,
+  "GameVersion": ">=520140",
+  "AcceptsAnyRemoteVersion": true,
+  "Modules": [
+    { "Name": "PipeFlowTest", "Type": "Runtime", "LoadingPhase": "PostDefault" }
+  ],
+  "Plugins": [
+    { "Name": "SML", "Enabled": true, "SemVersion": "^3.12.1" }
+  ]
+}

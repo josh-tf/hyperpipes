@@ -1,0 +1,327 @@
+pump rise +0 head 0 hooked: Build_PipelinePumpMk2_C port Connection0 faces V(X=-1.00, Y=-0.00), type 1
+pump rise +0 head 0 hooked: Build_PipelinePumpMk2_C port Connection1 faces V(X=1.00), type 2
+  pipe Build_PipelineMK2_C_2147465174: ends X=0.000 Y=3000.000 Z=150000.000 / X=2800.000 Y=3000.000 Z=150000.000, ports at X=0.000 Y=3000.000 Z=150000.000 / X=2800.000 Y=3000.000 Z=150000.000
+  pipe Build_PipelineMK2_C_2147465171: ends X=3200.000 Y=3000.000 Z=150000.000 / X=6000.000 Y=3000.000 Z=150000.000, ports at X=3200.000 Y=3000.000 Z=150000.000 / X=6000.000 Y=3000.000 Z=150000.000
+Built pump rise +0 head 0 hooked at 6000/min: networks before 7,8,10,11,9, after 12; 3 parts
+  part 0 Build_PipelineMK2_C: base max 37.17, content 0.00/37.17 limit 100.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+  part 1 Build_PipelineMK2_C: base max 37.17, content 0.00/37.17 limit 100.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+  part 2 Build_PipelinePumpMk2_C: base max 5.00, content 0.00/5.00 limit 100.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+pump rise +40 head 0 hooked: Build_PipelinePumpMk2_C port Connection0 faces V(X=-1.00, Y=-0.00), type 1
+pump rise +40 head 0 hooked: Build_PipelinePumpMk2_C port Connection1 faces V(X=1.00), type 2
+  pipe Build_PipelineMK2_C_2147465160: ends X=0.000 Y=6000.000 Z=150000.000 / X=2800.000 Y=6000.000 Z=150000.000, ports at X=0.000 Y=6000.000 Z=150000.000 / X=2800.000 Y=6000.000 Z=150000.000
+  pipe Build_PipelineMK2_C_2147465157: ends X=3200.000 Y=6000.000 Z=150000.000 / X=6000.000 Y=6000.000 Z=154000.000, ports at X=3200.000 Y=6000.000 Z=150000.000 / X=6000.000 Y=6000.000 Z=154000.000
+Built pump rise +40 head 0 hooked at 6000/min: networks before 14,15,17,18,16, after 19; 3 parts
+  part 0 Build_PipelineMK2_C: base max 37.17, content 0.00/37.17 limit 100.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+  part 1 Build_PipelineMK2_C: base max 64.81, content 0.00/64.81 limit 100.0 through 0.00 Z 1520.0 [1500.0..1540.0] h 40.75
+  part 2 Build_PipelinePumpMk2_C: base max 5.00, content 0.00/5.00 limit 100.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+pump+vol rise +0 head 0 hooked: Build_PipelinePumpMk2_C port Connection0 faces V(X=-1.00, Y=-0.00), type 1
+pump+vol rise +0 head 0 hooked: Build_PipelinePumpMk2_C port Connection1 faces V(X=1.00), type 2
+  pipe Build_PipelineMK2_C_2147465146: ends X=0.000 Y=9000.000 Z=150000.000 / X=2800.000 Y=9000.000 Z=150000.000, ports at X=0.000 Y=9000.000 Z=150000.000 / X=2800.000 Y=9000.000 Z=150000.000
+  pipe Build_PipelineMK2_C_2147465143: ends X=3200.000 Y=9000.000 Z=150000.000 / X=6000.000 Y=9000.000 Z=150000.000, ports at X=3200.000 Y=9000.000 Z=150000.000 / X=6000.000 Y=9000.000 Z=150000.000
+Built pump+vol rise +0 head 0 hooked at 60000/min: networks before 21,22,24,25,23, after 26; 3 parts
+  part 0 Build_PipelineMK2_C: base max 37.17, content 0.00/3716.50 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+  part 1 Build_PipelineMK2_C: base max 37.17, content 0.00/3716.50 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+  part 2 Build_PipelinePumpMk2_C: base max 5.00, content 0.00/500.00 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+pump+vol rise +40 head 0 hooked: Build_PipelinePumpMk2_C port Connection0 faces V(X=-1.00, Y=-0.00), type 1
+pump+vol rise +40 head 0 hooked: Build_PipelinePumpMk2_C port Connection1 faces V(X=1.00), type 2
+  pipe Build_PipelineMK2_C_2147465132: ends X=0.000 Y=12000.000 Z=150000.000 / X=2800.000 Y=12000.000 Z=150000.000, ports at X=0.000 Y=12000.000 Z=150000.000 / X=2800.000 Y=12000.000 Z=150000.000
+  pipe Build_PipelineMK2_C_2147465129: ends X=3200.000 Y=12000.000 Z=150000.000 / X=6000.000 Y=12000.000 Z=154000.000, ports at X=3200.000 Y=12000.000 Z=150000.000 / X=6000.000 Y=12000.000 Z=154000.000
+Built pump+vol rise +40 head 0 hooked at 60000/min: networks before 28,29,31,32,30, after 33; 3 parts
+  part 0 Build_PipelineMK2_C: base max 37.17, content 0.00/3716.50 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+  part 1 Build_PipelineMK2_C: base max 64.81, content 0.00/6480.82 limit 1000.0 through 0.00 Z 1520.0 [1500.0..1540.0] h 40.75
+  part 2 Build_PipelinePumpMk2_C: base max 5.00, content 0.00/500.00 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+pump+vol rise +70 head 0 hooked: Build_PipelinePumpMk2_C port Connection0 faces V(X=-1.00, Y=-0.00), type 1
+pump+vol rise +70 head 0 hooked: Build_PipelinePumpMk2_C port Connection1 faces V(X=1.00), type 2
+  pipe Build_PipelineMK2_C_2147465118: ends X=0.000 Y=15000.000 Z=150000.000 / X=2800.000 Y=15000.000 Z=150000.000, ports at X=0.000 Y=15000.000 Z=150000.000 / X=2800.000 Y=15000.000 Z=150000.000
+  pipe Build_PipelineMK2_C_2147465115: ends X=3200.000 Y=15000.000 Z=150000.000 / X=6000.000 Y=15000.000 Z=157000.000, ports at X=3200.000 Y=15000.000 Z=150000.000 / X=6000.000 Y=15000.000 Z=157000.000
+Built pump+vol rise +70 head 0 hooked at 60000/min: networks before 35,36,38,39,37, after 40; 3 parts
+  part 0 Build_PipelineMK2_C: base max 37.17, content 0.00/3716.50 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+  part 1 Build_PipelineMK2_C: base max 100.07, content 0.00/10006.99 limit 1000.0 through 0.00 Z 1535.0 [1500.0..1570.0] h 70.48
+  part 2 Build_PipelinePumpMk2_C: base max 5.00, content 0.00/500.00 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+Warm-up over, measuring
+--- 30 s window, 29.9 ticks/s ---
+Pump hook calls so far: 20869
+pump (vanilla) rise +0 head 0      limit   6000/min: drained      600/min, fed      600/min, per-second      600..     600 | pipe A content 51.86/37.17 limit 100.0 through 10.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 5.44/5.00 limit 10.0 through 10.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 10.0 default 10.0 user -1.0; before override: box 10.0 default 10.0
+pump rise +0 head 0 hooked         limit   6000/min: drained     5026/min, fed     5026/min, per-second     5019..    5031 | pipe A content 50.63/37.17 limit 100.0 through 83.81 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 5.60/5.00 limit 100.0 through 83.81 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 100.0 default 100.0 user -1.0; before override: box 100.0 default 100.0
+pump rise +40 head 0 hooked        limit   6000/min: drained     5026/min, fed     5026/min, per-second     5017..    5031 | pipe A content 50.63/37.17 limit 100.0 through 83.81 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 5.60/5.00 limit 100.0 through 83.81 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 100.0 default 100.0 user -1.0; before override: box 100.0 default 100.0
+pump+vol rise +0 head 0 hooked     limit  60000/min: drained    59998/min, fed    60000/min, per-second    59987..   60000 | pipe A content 3716.50/3716.50 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 500.00/500.00 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 1000.0 default 1000.0 user -1.0; before override: box 1000.0 default 1000.0
+pump+vol rise +40 head 0 hooked    limit  60000/min: drained    60000/min, fed    60000/min, per-second    60000..   60000 | pipe A content 3716.50/3716.50 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 500.00/500.00 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 1000.0 default 1000.0 user -1.0; before override: box 1000.0 default 1000.0
+pump+vol rise +70 head 0 hooked    limit  60000/min: drained    60000/min, fed    60000/min, per-second    60000..   60000 | pipe A content 3716.50/3716.50 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 500.00/500.00 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 1000.0 default 1000.0 user -1.0; before override: box 1000.0 default 1000.0
+--- 30 s window, 29.9 ticks/s ---
+Pump hook calls so far: 29812
+pump (vanilla) rise +0 head 0      limit   6000/min: drained      600/min, fed      600/min, per-second      600..     600 | pipe A content 51.86/37.17 limit 100.0 through 10.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 5.44/5.00 limit 10.0 through 10.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 10.0 default 10.0 user -1.0; before override: box 10.0 default 10.0
+pump rise +0 head 0 hooked         limit   6000/min: drained     5029/min, fed     5029/min, per-second     5025..    5031 | pipe A content 50.63/37.17 limit 100.0 through 83.79 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 5.60/5.00 limit 100.0 through 83.79 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 100.0 default 100.0 user -1.0; before override: box 100.0 default 100.0
+pump rise +40 head 0 hooked        limit   6000/min: drained     5029/min, fed     5029/min, per-second     5024..    5031 | pipe A content 50.63/37.17 limit 100.0 through 83.79 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 5.60/5.00 limit 100.0 through 83.79 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 100.0 default 100.0 user -1.0; before override: box 100.0 default 100.0
+pump+vol rise +0 head 0 hooked     limit  60000/min: drained    60000/min, fed    60000/min, per-second    60000..   60000 | pipe A content 3716.50/3716.50 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 500.00/500.00 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 1000.0 default 1000.0 user -1.0; before override: box 1000.0 default 1000.0
+pump+vol rise +40 head 0 hooked    limit  60000/min: drained    60000/min, fed    60000/min, per-second    60000..   60000 | pipe A content 3716.50/3716.50 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 500.00/500.00 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 1000.0 default 1000.0 user -1.0; before override: box 1000.0 default 1000.0
+pump+vol rise +70 head 0 hooked    limit  60000/min: drained    60000/min, fed    60000/min, per-second    60000..   60000 | pipe A content 3716.50/3716.50 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 500.00/500.00 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 1000.0 default 1000.0 user -1.0; before override: box 1000.0 default 1000.0
+--- 30 s window, 29.9 ticks/s ---
+Pump hook calls so far: 38738
+pump (vanilla) rise +0 head 0      limit   6000/min: drained      600/min, fed      600/min, per-second      600..     600 | pipe A content 51.86/37.17 limit 100.0 through 10.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 5.44/5.00 limit 10.0 through 10.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 10.0 default 10.0 user -1.0; before override: box 10.0 default 10.0
+pump rise +0 head 0 hooked         limit   6000/min: drained     5024/min, fed     5024/min, per-second     5017..    5029 | pipe A content 50.63/37.17 limit 100.0 through 83.83 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 5.60/5.00 limit 100.0 through 83.83 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 100.0 default 100.0 user -1.0; before override: box 100.0 default 100.0
+pump rise +40 head 0 hooked        limit   6000/min: drained     5024/min, fed     5024/min, per-second     5017..    5029 | pipe A content 50.63/37.17 limit 100.0 through 83.83 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 5.60/5.00 limit 100.0 through 83.83 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 100.0 default 100.0 user -1.0; before override: box 100.0 default 100.0
+pump+vol rise +0 head 0 hooked     limit  60000/min: drained    60000/min, fed    60000/min, per-second    60000..   60000 | pipe A content 3716.50/3716.50 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 500.00/500.00 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 1000.0 default 1000.0 user -1.0; before override: box 1000.0 default 1000.0
+pump+vol rise +40 head 0 hooked    limit  60000/min: drained    60000/min, fed    60000/min, per-second    60000..   60000 | pipe A content 3716.50/3716.50 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 500.00/500.00 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 1000.0 default 1000.0 user -1.0; before override: box 1000.0 default 1000.0
+pump+vol rise +70 head 0 hooked    limit  60000/min: drained    60000/min, fed    60000/min, per-second    60000..   60000 | pipe A content 3716.50/3716.50 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 500.00/500.00 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 1000.0 default 1000.0 user -1.0; before override: box 1000.0 default 1000.0
+--- 30 s window, 29.9 ticks/s ---
+Pump hook calls so far: 47659
+pump (vanilla) rise +0 head 0      limit   6000/min: drained      600/min, fed      600/min, per-second      600..     600 | pipe A content 51.86/37.17 limit 100.0 through 10.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 5.44/5.00 limit 10.0 through 10.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 10.0 default 10.0 user -1.0; before override: box 10.0 default 10.0
+pump rise +0 head 0 hooked         limit   6000/min: drained     5022/min, fed     5022/min, per-second     5014..    5029 | pipe A content 50.63/37.17 limit 100.0 through 83.77 Z 1500.0 [1500.0..1500.0] h FUnixPlatformMisc::RequestExitWithStatus
+pump rise +40 head 0 hooked        limit   6000/min: drained     5022/min, fed     5022/min, per-second     5013..    5029 | pipe A content 50.63/37.17 limit 100.0 through 83.77 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 5.60/5.00 limit 100.0 through 83.77 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 100.0 default 100.0 user -1.0; before override: box 100.0 default 100.0
+pump+vol rise +0 head 0 hooked     limit  60000/min: drained    60000/min, fed    60000/min, per-second    60000..   60000 | pipe A content 3716.50/3716.50 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 500.00/500.00 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 1000.0 default 1000.0 user -1.0; before override: box 1000.0 default 1000.0
+pump+vol rise +40 head 0 hooked    limit  60000/min: drained    60000/min, fed    60000/min, per-second    60000..   60000 | pipe A content 3716.50/3716.50 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 500.00/500.00 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 1000.0 default 1000.0 user -1.0; before override: box 1000.0 default 1000.0
+pump+vol rise +70 head 0 hooked    limit  60000/min: drained    60000/min, fed    60000/min, per-second    60000..   60000 | pipe A content 3716.50/3716.50 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 500.00/500.00 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 1000.0 default 1000.0 user -1.0; before override: box 1000.0 default 1000.0
+Manager ticking at X=0.000 Y=0.000 Z=150000.000
+Manager ticking at X=0.000 Y=0.000 Z=150000.000
+pump rise +50 head 0: Build_PipelinePumpMk2_C port Connection0 faces V(X=-1.00, Y=-0.00), type 1
+pump rise +50 head 0: Build_PipelinePumpMk2_C port Connection1 faces V(X=1.00), type 2
+  pipe Build_PipelineMK2_C_2147465199: ends X=0.000 Y=0.000 Z=150000.000 / X=2800.000 Y=-0.000 Z=150000.000, ports at X=0.000 Y=0.000 Z=150000.000 / X=2800.000 Y=-0.000 Z=150000.000
+  pipe Build_PipelineMK2_C_2147465185: ends X=3200.000 Y=0.000 Z=150000.000 / X=6000.000 Y=0.000 Z=155000.000, ports at X=3200.000 Y=0.000 Z=150000.000 / X=6000.000 Y=0.000 Z=155000.000
+Pump properties: default 1, user 1
+Built pump rise +50 head 0 at 600/min: networks before 0,1,3,4,2, after 5; 3 parts
+  part 0 Build_PipelineMK2_C: base max 37.17, content 0.00/37.17 limit 10.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+  part 1 Build_PipelineMK2_C: base max 76.06, content 0.00/76.06 limit 10.0 through 0.00 Z 1525.0 [1500.0..1550.0] h 50.64
+  part 2 Build_PipelinePumpMk2_C: base max 5.00, content 0.00/5.00 limit 10.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+pump rise +70 head 0: Build_PipelinePumpMk2_C port Connection0 faces V(X=-1.00, Y=-0.00), type 1
+pump rise +70 head 0: Build_PipelinePumpMk2_C port Connection1 faces V(X=1.00), type 2
+  pipe Build_PipelineMK2_C_2147465174: ends X=0.000 Y=3000.000 Z=150000.000 / X=2800.000 Y=3000.000 Z=150000.000, ports at X=0.000 Y=3000.000 Z=150000.000 / X=2800.000 Y=3000.000 Z=150000.000
+  pipe Build_PipelineMK2_C_2147465171: ends X=3200.000 Y=3000.000 Z=150000.000 / X=6000.000 Y=3000.000 Z=157000.000, ports at X=3200.000 Y=3000.000 Z=150000.000 / X=6000.000 Y=3000.000 Z=157000.000
+Built pump rise +70 head 0 at 600/min: networks before 7,8,10,11,9, after 12; 3 parts
+  part 0 Build_PipelineMK2_C: base max 37.17, content 0.00/37.17 limit 10.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+  part 1 Build_PipelineMK2_C: base max 100.07, content 0.00/100.07 limit 10.0 through 0.00 Z 1535.0 [1500.0..1570.0] h 70.48
+  part 2 Build_PipelinePumpMk2_C: base max 5.00, content 0.00/5.00 limit 10.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+pump rise +70 head 0 hooked: Build_PipelinePumpMk2_C port Connection0 faces V(X=-1.00, Y=-0.00), type 1
+pump rise +70 head 0 hooked: Build_PipelinePumpMk2_C port Connection1 faces V(X=1.00), type 2
+  pipe Build_PipelineMK2_C_2147465160: ends X=0.000 Y=6000.000 Z=150000.000 / X=2800.000 Y=6000.000 Z=150000.000, ports at X=0.000 Y=6000.000 Z=150000.000 / X=2800.000 Y=6000.000 Z=150000.000
+  pipe Build_PipelineMK2_C_2147465157: ends X=3200.000 Y=6000.000 Z=150000.000 / X=6000.000 Y=6000.000 Z=157000.000, ports at X=3200.000 Y=6000.000 Z=150000.000 / X=6000.000 Y=6000.000 Z=157000.000
+Built pump rise +70 head 0 hooked at 6000/min: networks before 14,15,17,18,16, after 19; 3 parts
+  part 0 Build_PipelineMK2_C: base max 37.17, content 0.00/37.17 limit 100.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+  part 1 Build_PipelineMK2_C: base max 100.07, content 0.00/100.07 limit 100.0 through 0.00 Z 1535.0 [1500.0..1570.0] h 70.48
+  part 2 Build_PipelinePumpMk2_C: base max 5.00, content 0.00/5.00 limit 100.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+pump+vol rise +70 head 0 hooked: Build_PipelinePumpMk2_C port Connection0 faces V(X=-1.00, Y=-0.00), type 1
+pump+vol rise +70 head 0 hooked: Build_PipelinePumpMk2_C port Connection1 faces V(X=1.00), type 2
+  pipe Build_PipelineMK2_C_2147465146: ends X=0.000 Y=9000.000 Z=150000.000 / X=2800.000 Y=9000.000 Z=150000.000, ports at X=0.000 Y=9000.000 Z=150000.000 / X=2800.000 Y=9000.000 Z=150000.000
+  pipe Build_PipelineMK2_C_2147465143: ends X=3200.000 Y=9000.000 Z=150000.000 / X=6000.000 Y=9000.000 Z=157000.000, ports at X=3200.000 Y=9000.000 Z=150000.000 / X=6000.000 Y=9000.000 Z=157000.000
+Built pump+vol rise +70 head 0 hooked at 6000/min: networks before 21,22,24,25,23, after 26; 3 parts
+  part 0 Build_PipelineMK2_C: base max 37.17, content 0.00/371.65 limit 100.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+  part 1 Build_PipelineMK2_C: base max 100.07, content 0.00/1000.70 limit 100.0 through 0.00 Z 1535.0 [1500.0..1570.0] h 70.48
+  part 2 Build_PipelinePumpMk2_C: base max 5.00, content 0.00/50.00 limit 100.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+pump+vol rise +100 head 0 hooked: Build_PipelinePumpMk2_C port Connection0 faces V(X=-1.00, Y=-0.00), type 1
+pump+vol rise +100 head 0 hooked: Build_PipelinePumpMk2_C port Connection1 faces V(X=1.00), type 2
+  pipe Build_PipelineMK2_C_2147465132: ends X=0.000 Y=12000.000 Z=150000.000 / X=2800.000 Y=12000.000 Z=150000.000, ports at X=0.000 Y=12000.000 Z=150000.000 / X=2800.000 Y=12000.000 Z=150000.000
+  pipe Build_PipelineMK2_C_2147465129: ends X=3200.000 Y=12000.000 Z=150000.000 / X=6000.000 Y=12000.000 Z=160000.000, ports at X=3200.000 Y=12000.000 Z=150000.000 / X=6000.000 Y=12000.000 Z=160000.000
+Built pump+vol rise +100 head 0 hooked at 60000/min: networks before 28,29,31,32,30, after 33; 3 parts
+  part 0 Build_PipelineMK2_C: base max 37.17, content 0.00/3716.50 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+  part 1 Build_PipelineMK2_C: base max 137.84, content 0.00/13783.72 limit 1000.0 through 0.00 Z 1550.0 [1500.0..1600.0] h 100.35
+  part 2 Build_PipelinePumpMk2_C: base max 5.00, content 0.00/500.00 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+pump+vol rise +150 head 0 hooked: Build_PipelinePumpMk2_C port Connection0 faces V(X=-1.00, Y=-0.00), type 1
+pump+vol rise +150 head 0 hooked: Build_PipelinePumpMk2_C port Connection1 faces V(X=1.00), type 2
+  pipe Build_PipelineMK2_C_2147465118: ends X=0.000 Y=15000.000 Z=150000.000 / X=2800.000 Y=15000.000 Z=150000.000, ports at X=0.000 Y=15000.000 Z=150000.000 / X=2800.000 Y=15000.000 Z=150000.000
+  pipe Build_PipelineMK2_C_2147465115: ends X=3200.000 Y=15000.000 Z=150000.000 / X=6000.000 Y=15000.000 Z=165000.000, ports at X=3200.000 Y=15000.000 Z=150000.000 / X=6000.000 Y=15000.000 Z=165000.000
+Built pump+vol rise +150 head 0 hooked at 60000/min: networks before 35,36,38,39,37, after 40; 3 parts
+  part 0 Build_PipelineMK2_C: base max 37.17, content 0.00/3716.50 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+  part 1 Build_PipelineMK2_C: base max 202.54, content 0.00/20253.75 limit 1000.0 through 0.00 Z 1575.0 [1500.0..1650.0] h 150.24
+  part 2 Build_PipelinePumpMk2_C: base max 5.00, content 0.00/500.00 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+pump+vol rise +300 head 0 hooked: Build_PipelinePumpMk2_C port Connection0 faces V(X=-1.00, Y=-0.00), type 1
+pump+vol rise +300 head 0 hooked: Build_PipelinePumpMk2_C port Connection1 faces V(X=1.00), type 2
+  pipe Build_PipelineMK2_C_2147465104: ends X=0.000 Y=18000.000 Z=150000.000 / X=2800.000 Y=18000.000 Z=150000.000, ports at X=0.000 Y=18000.000 Z=150000.000 / X=2800.000 Y=18000.000 Z=150000.000
+  pipe Build_PipelineMK2_C_2147465101: ends X=3200.000 Y=18000.000 Z=150000.000 / X=6000.000 Y=18000.000 Z=180000.000, ports at X=3200.000 Y=18000.000 Z=150000.000 / X=6000.000 Y=18000.000 Z=180000.000
+Built pump+vol rise +300 head 0 hooked at 60000/min: networks before 42,43,45,46,44, after 47; 3 parts
+  part 0 Build_PipelineMK2_C: base max 37.17, content 0.00/3716.50 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+  part 1 Build_PipelineMK2_C: base max 399.93, content 0.00/39992.75 limit 1000.0 through 0.00 Z 1650.0 [1500.0..1800.0] h 300.12
+  part 2 Build_PipelinePumpMk2_C: base max 5.00, content 0.00/500.00 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+junction+vol rise +10 head 0: Build_PipelineJunction_Cross_C port Connection0 faces V(X=-1.00, Y=-0.00), type 0
+junction+vol rise +10 head 0: Build_PipelineJunction_Cross_C port Connection1 faces V(X=1.00), type 0
+junction+vol rise +10 head 0: Build_PipelineJunction_Cross_C port Connection2 faces V(X=0.00, Y=1.00), type 0
+junction+vol rise +10 head 0: Build_PipelineJunction_Cross_C port Connection3 faces V(X=0.00, Y=-1.00), type 0
+  pipe Build_PipelineMK2_C_2147465089: ends X=0.000 Y=21000.000 Z=150000.000 / X=2900.000 Y=21000.000 Z=150000.000, ports at X=0.000 Y=21000.000 Z=150000.000 / X=2900.000 Y=21000.000 Z=150000.000
+  pipe Build_PipelineMK2_C_2147465086: ends X=3100.000 Y=21000.000 Z=150000.000 / X=6000.000 Y=21000.000 Z=151000.000, ports at X=3100.000 Y=21000.000 Z=150000.000 / X=6000.000 Y=21000.000 Z=151000.000
+Built junction+vol rise +10 head 0 at 60000/min: networks before 49,50,52,53,51, after 54; 3 parts
+  part 0 Build_PipelineMK2_C: base max 38.49, content 0.00/3849.24 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+  part 1 Build_PipelineMK2_C: base max 40.72, content 0.00/4071.66 limit 1000.0 through 0.00 Z 1505.0 [1500.0..1510.0] h 11.23
+  part 2 Build_PipelineJunction_Cross_C: base max 10.00, content 0.00/1000.00 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+junction+vol rise +40 head 0: Build_PipelineJunction_Cross_C port Connection0 faces V(X=-1.00, Y=-0.00), type 0
+junction+vol rise +40 head 0: Build_PipelineJunction_Cross_C port Connection1 faces V(X=1.00), type 0
+junction+vol rise +40 head 0: Build_PipelineJunction_Cross_C port Connection2 faces V(X=0.00, Y=1.00), type 0
+junction+vol rise +40 head 0: Build_PipelineJunction_Cross_C port Connection3 faces V(X=0.00, Y=-1.00), type 0
+  pipe Build_PipelineMK2_C_2147465075: ends X=0.000 Y=24000.000 Z=150000.000 / X=2900.000 Y=24000.000 Z=150000.000, ports at X=0.000 Y=24000.000 Z=150000.000 / X=2900.000 Y=24000.000 Z=150000.000
+  pipe Build_PipelineMK2_C_2147465072: ends X=3100.000 Y=24000.000 Z=150000.000 / X=6000.000 Y=24000.000 Z=154000.000, ports at X=3100.000 Y=24000.000 Z=150000.000 / X=6000.000 Y=24000.000 Z=154000.000
+Built junction+vol rise +40 head 0 at 60000/min: networks before 56,57,59,60,58, after 61; 3 parts
+  part 0 Build_PipelineMK2_C: base max 38.49, content 0.00/3849.24 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+  part 1 Build_PipelineMK2_C: base max 65.58, content 0.00/6557.83 limit 1000.0 through 0.00 Z 1520.0 [1500.0..1540.0] h 40.76
+  part 2 Build_PipelineJunction_Cross_C: base max 10.00, content 0.00/1000.00 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+Warm-up over, measuring
+--- 30 s window, 29.9 ticks/s ---
+Pump hook calls so far: 20839
+pump rise +50 head 0               limit    600/min: drained      600/min, fed      600/min, per-second      600..     600 | pipe A content 37.17/37.17 limit 10.0 through 10.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 6.26/5.00 limit 10.0 through 10.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 10.0 default 10.0 user -1.0; before override: box 10.0 default 10.0
+pump rise +70 head 0               limit    600/min: drained      600/min, fed      600/min, per-second      600..     600 | pipe A content 37.17/37.17 limit 10.0 through 10.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 6.42/5.00 limit 10.0 through 10.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 10.0 default 10.0 user -1.0; before override: box 10.0 default 10.0
+pump rise +70 head 0 hooked        limit   6000/min: drained        0/min, fed        0/min, per-second        0..       0 | pipe A content 52.03/37.17 limit 100.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 7.00/5.00 limit 100.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 100.0 default 100.0 user -1.0; before override: box 100.0 default 100.0
+pump+vol rise +70 head 0 hooked    limit   6000/min: drained     6000/min, fed     6000/min, per-second     6000..    6000 | pipe A content 371.65/371.65 limit 100.0 through 100.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 50.00/50.00 limit 100.0 through 100.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 100.0 default 100.0 user -1.0; before override: box 100.0 default 100.0
+pump+vol rise +100 head 0 hooked   limit  60000/min: drained    60000/min, fed    60000/min, per-second    60000..   60000 | pipe A content 3716.50/3716.50 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 500.00/500.00 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 1000.0 default 1000.0 user -1.0; before override: box 1000.0 default 1000.0
+pump+vol rise +150 head 0 hooked   limit  60000/min: drained    60000/min, fed    60000/min, per-second    60000..   60000 | pipe A content 3716.50/3716.50 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 500.00/500.00 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 1000.0 default 1000.0 user -1.0; before override: box 1000.0 default 1000.0
+pump+vol rise +300 head 0 hooked   limit  60000/min: drained    41441/min, fed    60000/min, per-second        0..   60000 | pipe A content 3716.50/3716.50 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 500.00/500.00 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 1000.0 default 1000.0 user -1.0; before override: box 1000.0 default 1000.0
+junction+vol rise +10 head 0       limit  60000/min: drained    60000/min, fed    60000/min, per-second    60000..   60000 | pipe A content 3849.24/3849.24 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 1000.00/1000.00 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 0.0 x1 power 0
+junction+vol rise +40 head 0       limit  60000/min: drained    60000/min, fed    60000/min, per-second    60000..   60000 | pipe A content 3849.24/3849.24 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 1000.00/1000.00 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 0.0 x1 power 0
+--- 30 s window, 29.9 ticks/s ---
+Pump hook calls so far: 29774
+pump rise +50 head 0               limit    600/min: drained      600/min, fed      600/min, per-second      600..     600 | pipe A content 37.17/37.17 limit 10.0 through 10.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 6.26/5.00 limit 10.0 through 10.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 10.0 default 10.0 user -1.0; before override: box 10.0 default 10.0
+pump rise +70 head 0               limit    600/min: drained      600/min, fed      600/min, per-second      600..     600 | pipe A content 37.17/37.17 limit 10.0 through 10.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 6.42/5.00 limit 10.0 through 10.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 10.0 default 10.0 user -1.0; before override: box 10.0 default 10.0
+pump rise +70 head 0 hooked        limit   6000/min: drained        0/min, fed        0/min, per-second        0..       0 | pipe A content 52.03/37.17 limit 100.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 7.00/5.00 limit 100.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 100.0 default 100.0 user -1.0; before override: box 100.0 default 100.0
+pump+vol rise +70 head 0 hooked    limit   6000/min: drained     6000/min, fed     6000/min, per-second     6000..    6000 | pipe A content 371.65/371.65 limit 100.0 through 100.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 50.00/50.00 limit 100.0 through 100.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 100.0 default 100.0 user -1.0; before override: box 100.0 default 100.0
+pump+vol rise +100 head 0 hooked   limit  60000/min: drained    60000/min, fed    60000/min, per-second    60000..   60000 | pipe A content 3716.50/3716.50 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 500.00/500.00 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 1000.0 default 1000.0 user -1.0; before override: box 1000.0 default 1000.0
+pump+vol rise +150 head 0 hooked   limit  60000/min: drained    60000/min, fed    60000/min, per-second    60000..   60000 | pipe A content 3716.50/3716.50 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 500.00/500.00 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 1000.0 default 1000.0 user -1.0; before override: box 1000.0 default 1000.0
+pump+vol rise +300 head 0 hooked   limit  60000/min: drained    60000/min, fed    60000/min, per-second    60000..   60000 | pipe A content 3716.50/3716.50 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 500.00/500.00 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 1000.0 default 1000.0 user -1.0; before override: box 1000.0 default 1000.0
+junction+vol rise +10 head 0       limit  60000/min: drained    60000/min, fed    60000/min, per-second    60000..   60000 | pipe A content 3849.24/3849.24 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 1000.00/1000.00 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 0.0 x1 power 0
+junction+vol rise +40 head 0       limit  60000/min: drained    60000/min, fed    60000/min, per-second    60000..   60000 | pipe A content 3849.24/3849.24 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 1000.00/1000.00 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 0.0 x1 power 0
+--- 30 s window, 29.9 ticks/s ---
+Pump hook calls so far: 38701
+pump rise +50 head 0               limit    600/min: drained      600/min, fed      600/min, per-second      600..     600 | pipe A content 37.17/37.17 limit 10.0 through 10.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 6.26/5.00 limit 10.0 through 10.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 10.0 default 10.0 user -1.0; before override: box 10.0 default 10.0
+pump rise +70 head 0               limit    600/min: drained      600/min, fed      600/min, per-second      600..     600 | pipe A content 37.17/37.17 limit 10.0 through 10.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 6.42/5.00 limit 10.0 through 10.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 10.0 default 10.0 user -1.0; before override: box 10.0 default 10.0
+pump rise +70 head 0 hooked        limit   6000/min: drained        0/min, fed        0/min, per-second        0..       0 | pipe A content 52.03/37.17 limit 100.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 7.00/5.00 limit 100.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 100.0 default 100.0 user -1.0; before override: box 100.0 default 100.0
+pump+vol rise +70 head 0 hooked    limit   6000/min: drained     6000/min, fed     6000/min, per-second     6000..    6000 | pipe A content 371.65/371.65 limit 100.0 through 100.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 50.00/50.00 limit 100.0 through 100.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 100.0 default 100.0 user -1.0; before override: box 100.0 default 100.0
+pump+vol rise +100 head 0 hooked   limit  60000/min: drained    60000/min, fed    60000/min, per-second    60000..   60000 | pipe A content 3716.50/3716.50 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 500.00/500.00 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 1000.0 default 1000.0 user -1.0; before override: box 1000.0 default 1000.0
+pump+vol rise +150 head 0 hooked   limit  60000/min: drained    60000/min, fed    60000/min, per-second    60000..   60000 | pipe A content 3716.50/3716.50 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 500.00/500.00 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 1000.0 default 1000.0 user -1.0; before override: box 1000.0 default 1000.0
+pump+vol rise +300 head 0 hooked   limit  60000/min: drained    60000/min, fed    60000/min, per-second    60000..   60000 | pipe A content 3716.50/3716.50 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 500.00/500.00 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 1000.0 default 1000.0 user -1.0; before override: box 1000.0 default 1000.0
+junction+vol rise +10 head 0       limit  60000/min: drained    60000/min, fed    60000/min, per-second    60000..   60000 | pipe A content 3849.24/3849.24 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 1000.00/1000.00 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 0.0 x1 power 0
+junction+vol rise +40 head 0       limit  60000/min: drained    60000/min, fed    60000/min, per-second    60000..   60000 | pipe A content 3849.24/3849.24 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 1000.00/1000.00 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 0.0 x1 power 0
+--- 30 s window, 29.9 ticks/s ---
+][378]LogPipeFlowTest: Display: Pump hook calls so far: 47629
+pump rise +50 head 0               limit    600/min: drained      600/min, fed      600/min, per-second      600..     600 | pipe A content 37.17/37.17 limit 10.0 through 10.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 6.26/5.00 limit 10.0 through 10.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 10.0 default 10.0 user -1.0; before override: box 10.0 default 10.0
+pump rise +70 head 0               limit    600/min: drained      600/min, fed      600/min, per-second      600..     600 | pipe A content 37.17/37.17 limit 10.0 through 10.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 6.42/5.00 limit 10.0 through 10.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 10.0 default 10.0 user -1.0; before override: box 10.0 default 10.0
+pump rise +70 head 0 hooked        limit   6000/min: drained        0/min, fed        0/min, per-second        0..       0 | pipe A content 52.03/37.17 limit 100.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 7.00/5.00 limit 100.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 100.0 default 100.0 user -1.0; before override: box 100.0 default 100.0
+pump+vol rise +70 head 0 hooked    limit   6000/min: drained     6000/min, fed     6000/min, per-second     6000..    6000 | pipe A content 371.65/371.65 limit 100.0 through 100.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 50.00/50.00 limit 100.0 through 100.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 100.0 default 100.0 user -1.0; before override: box 100.0 default 100.0
+pump+vol rise +100 head 0 hooked   limit  60000/min: drained    60000/min, fed    60000/min, per-second    60000..   60000 | pipe A content 3716.50/3716.50 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 500.00/500.00 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 1000.0 default 1000.0 user -1.0; before override: box 1000.0 default 1000.0
+pump+vol rise +150 head 0 hooked   limit  60000/min: drained    60000/min, fed    60000/min, per-second    60000..   60000 | pipe A content 3716.50/3716.50 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 500.00/500.00 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 1000.0 default 1000.0 user -1.0; before override: box 1000.0 default 1000.0
+pump+vol rise +300 head 0 hooked   limit  60000/min: drained    60000/min, fed    60000/min, per-second    60000..   60000 | pipe A content 3716.50/3716.50 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 500.00/500.00 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 1000.0 default 1000.0 user -1.0; before override: box 1000.0 default 1000.0
+junction+vol rise +10 head 0       limit  60000/min: drained    60000/min, fed    60000/min, per-second    60000..   60000 | pipe A content 3849.24/3849.24 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 1000.00/1000.00 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 0.0 x1 power 0
+junction+vol rise +40 head 0       limit  60000/min: drained    60000/min, fed    60000/min, per-second    60000..   60000 | pipe A content 3849.24/3849.24 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 1000.00/1000.00 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 0.0 x1 power 0
+Manager ticking at X=0.000 Y=0.000 Z=150000.000
+Manager ticking at X=0.000 Y=0.000 Z=150000.000
+junction+vol rise +0 head 0: Build_PipelineJunction_Cross_C port Connection0 faces V(X=-1.00, Y=-0.00), type 0
+junction+vol rise +0 head 0: Build_PipelineJunction_Cross_C port Connection1 faces V(X=1.00), type 0
+junction+vol rise +0 head 0: Build_PipelineJunction_Cross_C port Connection2 faces V(X=0.00, Y=1.00), type 0
+junction+vol rise +0 head 0: Build_PipelineJunction_Cross_C port Connection3 faces V(X=0.00, Y=-1.00), type 0
+  pipe Build_PipelineMK2_C_2147465200: ends X=0.000 Y=0.000 Z=150000.000 / X=2900.000 Y=0.000 Z=150000.000, ports at X=0.000 Y=0.000 Z=150000.000 / X=2900.000 Y=0.000 Z=150000.000
+  pipe Build_PipelineMK2_C_2147465186: ends X=3100.000 Y=0.000 Z=150000.000 / X=6000.000 Y=0.000 Z=150000.000, ports at X=3100.000 Y=0.000 Z=150000.000 / X=6000.000 Y=0.000 Z=150000.000
+Built junction+vol rise +0 head 0 at 60000/min: networks before 0,1,3,4,2, after 5; 3 parts
+  part 0 Build_PipelineMK2_C: base max 38.49, content 0.00/3849.24 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+  part 1 Build_PipelineMK2_C: base max 38.49, content 0.00/3849.24 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+  part 2 Build_PipelineJunction_Cross_C: base max 10.00, content 0.00/1000.00 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+junction+vol rise +10 head 0: Build_PipelineJunction_Cross_C port Connection0 faces V(X=-1.00, Y=-0.00), type 0
+junction+vol rise +10 head 0: Build_PipelineJunction_Cross_C port Connection1 faces V(X=1.00), type 0
+junction+vol rise +10 head 0: Build_PipelineJunction_Cross_C port Connection2 faces V(X=0.00, Y=1.00), type 0
+junction+vol rise +10 head 0: Build_PipelineJunction_Cross_C port Connection3 faces V(X=0.00, Y=-1.00), type 0
+  pipe Build_PipelineMK2_C_2147465175: ends X=0.000 Y=3000.000 Z=150000.000 / X=2900.000 Y=3000.000 Z=150000.000, ports at X=0.000 Y=3000.000 Z=150000.000 / X=2900.000 Y=3000.000 Z=150000.000
+  pipe Build_PipelineMK2_C_2147465172: ends X=3100.000 Y=3000.000 Z=150000.000 / X=6000.000 Y=3000.000 Z=151000.000, ports at X=3100.000 Y=3000.000 Z=150000.000 / X=6000.000 Y=3000.000 Z=151000.000
+Built junction+vol rise +10 head 0 at 60000/min: networks before 7,8,10,11,9, after 12; 3 parts
+  part 0 Build_PipelineMK2_C: base max 38.49, content 0.00/3849.24 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+  part 1 Build_PipelineMK2_C: base max 40.72, content 0.00/4071.66 limit 1000.0 through 0.00 Z 1505.0 [1500.0..1510.0] h 11.23
+  part 2 Build_PipelineJunction_Cross_C: base max 10.00, content 0.00/1000.00 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+pump+vol rise +40 head 0: Build_PipelinePumpMk2_C port Connection0 faces V(X=-1.00, Y=-0.00), type 1
+pump+vol rise +40 head 0: Build_PipelinePumpMk2_C port Connection1 faces V(X=1.00), type 2
+  pipe Build_PipelineMK2_C_2147465159: ends X=0.000 Y=6000.000 Z=150000.000 / X=2800.000 Y=6000.000 Z=150000.000, ports at X=0.000 Y=6000.000 Z=150000.000 / X=2800.000 Y=6000.000 Z=150000.000
+  pipe Build_PipelineMK2_C_2147465156: ends X=3200.000 Y=6000.000 Z=150000.000 / X=6000.000 Y=6000.000 Z=154000.000, ports at X=3200.000 Y=6000.000 Z=150000.000 / X=6000.000 Y=6000.000 Z=154000.000
+Pump properties: default 1, user 1
+Built pump+vol rise +40 head 0 at 60000/min: networks before 14,15,17,18,16, after 19; 3 parts
+  part 0 Build_PipelineMK2_C: base max 37.17, content 0.00/3716.50 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+  part 1 Build_PipelineMK2_C: base max 64.81, content 0.00/6480.82 limit 1000.0 through 0.00 Z 1520.0 [1500.0..1540.0] h 40.75
+  part 2 Build_PipelinePumpMk2_C: base max 5.00, content 0.00/500.00 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+pump+vol rise +100 head 0: Build_PipelinePumpMk2_C port Connection0 faces V(X=-1.00, Y=-0.00), type 1
+pump+vol rise +100 head 0: Build_PipelinePumpMk2_C port Connection1 faces V(X=1.00), type 2
+  pipe Build_PipelineMK2_C_2147465145: ends X=0.000 Y=9000.000 Z=150000.000 / X=2800.000 Y=9000.000 Z=150000.000, ports at X=0.000 Y=9000.000 Z=150000.000 / X=2800.000 Y=9000.000 Z=150000.000
+  pipe Build_PipelineMK2_C_2147465142: ends X=3200.000 Y=9000.000 Z=150000.000 / X=6000.000 Y=9000.000 Z=160000.000, ports at X=3200.000 Y=9000.000 Z=150000.000 / X=6000.000 Y=9000.000 Z=160000.000
+Built pump+vol rise +100 head 0 at 60000/min: networks before 21,22,24,25,23, after 26; 3 parts
+  part 0 Build_PipelineMK2_C: base max 37.17, content 0.00/3716.50 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+  part 1 Build_PipelineMK2_C: base max 137.84, content 0.00/13783.72 limit 1000.0 through 0.00 Z 1550.0 [1500.0..1600.0] h 100.35
+  part 2 Build_PipelinePumpMk2_C: base max 5.00, content 0.00/500.00 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+junction+vol rise +0 head 0 keep-overfill: Build_PipelineJunction_Cross_C port Connection0 faces V(X=-1.00, Y=-0.00), type 0
+junction+vol rise +0 head 0 keep-overfill: Build_PipelineJunction_Cross_C port Connection1 faces V(X=1.00), type 0
+junction+vol rise +0 head 0 keep-overfill: Build_PipelineJunction_Cross_C port Connection2 faces V(X=0.00, Y=1.00), type 0
+junction+vol rise +0 head 0 keep-overfill: Build_PipelineJunction_Cross_C port Connection3 faces V(X=0.00, Y=-1.00), type 0
+  pipe Build_PipelineMK2_C_2147465131: ends X=0.000 Y=12000.000 Z=150000.000 / X=2900.000 Y=12000.000 Z=150000.000, ports at X=0.000 Y=12000.000 Z=150000.000 / X=2900.000 Y=12000.000 Z=150000.000
+  pipe Build_PipelineMK2_C_2147465128: ends X=3100.000 Y=12000.000 Z=150000.000 / X=6000.000 Y=12000.000 Z=150000.000, ports at X=3100.000 Y=12000.000 Z=150000.000 / X=6000.000 Y=12000.000 Z=150000.000
+Built junction+vol rise +0 head 0 keep-overfill at 60000/min: networks before 28,29,31,32,30, after 33; 3 parts
+  part 0 Build_PipelineMK2_C: base max 38.49, content 0.00/3849.24 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+  part 1 Build_PipelineMK2_C: base max 38.49, content 0.00/3849.24 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+  part 2 Build_PipelineJunction_Cross_C: base max 10.00, content 0.00/1000.00 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+junction+vol rise +10 head 0 keep-overfill: Build_PipelineJunction_Cross_C port Connection0 faces V(X=-1.00, Y=-0.00), type 0
+junction+vol rise +10 head 0 keep-overfill: Build_PipelineJunction_Cross_C port Connection1 faces V(X=1.00), type 0
+junction+vol rise +10 head 0 keep-overfill: Build_PipelineJunction_Cross_C port Connection2 faces V(X=0.00, Y=1.00), type 0
+junction+vol rise +10 head 0 keep-overfill: Build_PipelineJunction_Cross_C port Connection3 faces V(X=0.00, Y=-1.00), type 0
+  pipe Build_PipelineMK2_C_2147465117: ends X=0.000 Y=15000.000 Z=150000.000 / X=2900.000 Y=15000.000 Z=150000.000, ports at X=0.000 Y=15000.000 Z=150000.000 / X=2900.000 Y=15000.000 Z=150000.000
+  pipe Build_PipelineMK2_C_2147465114: ends X=3100.000 Y=15000.000 Z=150000.000 / X=6000.000 Y=15000.000 Z=151000.000, ports at X=3100.000 Y=15000.000 Z=150000.000 / X=6000.000 Y=15000.000 Z=151000.000
+Built junction+vol rise +10 head 0 keep-overfill at 60000/min: networks before 35,36,38,39,37, after 40; 3 parts
+  part 0 Build_PipelineMK2_C: base max 38.49, content 0.00/3849.24 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+  part 1 Build_PipelineMK2_C: base max 40.72, content 0.00/4071.66 limit 1000.0 through 0.00 Z 1505.0 [1500.0..1510.0] h 11.23
+  part 2 Build_PipelineJunction_Cross_C: base max 10.00, content 0.00/1000.00 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+pump+vol rise +40 head 0 keep-overfill: Build_PipelinePumpMk2_C port Connection0 faces V(X=-1.00, Y=-0.00), type 1
+pump+vol rise +40 head 0 keep-overfill: Build_PipelinePumpMk2_C port Connection1 faces V(X=1.00), type 2
+  pipe Build_PipelineMK2_C_2147465103: ends X=0.000 Y=18000.000 Z=150000.000 / X=2800.000 Y=18000.000 Z=150000.000, ports at X=0.000 Y=18000.000 Z=150000.000 / X=2800.000 Y=18000.000 Z=150000.000
+  pipe Build_PipelineMK2_C_2147465100: ends X=3200.000 Y=18000.000 Z=150000.000 / X=6000.000 Y=18000.000 Z=154000.000, ports at X=3200.000 Y=18000.000 Z=150000.000 / X=6000.000 Y=18000.000 Z=154000.000
+Built pump+vol rise +40 head 0 keep-overfill at 60000/min: networks before 42,43,45,46,44, after 47; 3 parts
+  part 0 Build_PipelineMK2_C: base max 37.17, content 0.00/3716.50 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+  part 1 Build_PipelineMK2_C: base max 64.81, content 0.00/6480.82 limit 1000.0 through 0.00 Z 1520.0 [1500.0..1540.0] h 40.75
+  part 2 Build_PipelinePumpMk2_C: base max 5.00, content 0.00/500.00 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+pump+vol rise +100 head 0 keep-overfill: Build_PipelinePumpMk2_C port Connection0 faces V(X=-1.00, Y=-0.00), type 1
+pump+vol rise +100 head 0 keep-overfill: Build_PipelinePumpMk2_C port Connection1 faces V(X=1.00), type 2
+  pipe Build_PipelineMK2_C_2147465089: ends X=0.000 Y=21000.000 Z=150000.000 / X=2800.000 Y=21000.000 Z=150000.000, ports at X=0.000 Y=21000.000 Z=150000.000 / X=2800.000 Y=21000.000 Z=150000.000
+  pipe Build_PipelineMK2_C_2147465086: ends X=3200.000 Y=21000.000 Z=150000.000 / X=6000.000 Y=21000.000 Z=160000.000, ports at X=3200.000 Y=21000.000 Z=150000.000 / X=6000.000 Y=21000.000 Z=160000.000
+Built pump+vol rise +100 head 0 keep-overfill at 60000/min: networks before 49,50,52,53,51, after 54; 3 parts
+  part 0 Build_PipelineMK2_C: base max 37.17, content 0.00/3716.50 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+  part 1 Build_PipelineMK2_C: base max 137.84, content 0.00/13783.72 limit 1000.0 through 0.00 Z 1550.0 [1500.0..1600.0] h 100.35
+  part 2 Build_PipelinePumpMk2_C: base max 5.00, content 0.00/500.00 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+junction+vol rise +10 head 0 keep-overfill: Build_PipelineJunction_Cross_C port Connection0 faces V(X=-1.00, Y=-0.00), type 0
+junction+vol rise +10 head 0 keep-overfill: Build_PipelineJunction_Cross_C port Connection1 faces V(X=1.00), type 0
+junction+vol rise +10 head 0 keep-overfill: Build_PipelineJunction_Cross_C port Connection2 faces V(X=0.00, Y=1.00), type 0
+junction+vol rise +10 head 0 keep-overfill: Build_PipelineJunction_Cross_C port Connection3 faces V(X=0.00, Y=-1.00), type 0
+  pipe Build_PipelineMK2_C_2147465075: ends X=0.000 Y=24000.000 Z=150000.000 / X=2900.000 Y=24000.000 Z=150000.000, ports at X=0.000 Y=24000.000 Z=150000.000 / X=2900.000 Y=24000.000 Z=150000.000
+  pipe Build_PipelineMK2_C_2147465072: ends X=3100.000 Y=24000.000 Z=150000.000 / X=6000.000 Y=24000.000 Z=151000.000, ports at X=3100.000 Y=24000.000 Z=150000.000 / X=6000.000 Y=24000.000 Z=151000.000
+Built junction+vol rise +10 head 0 keep-overfill at 6000/min: networks before 56,57,59,60,58, after 61; 3 parts
+  part 0 Build_PipelineMK2_C: base max 38.49, content 0.00/384.92 limit 100.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+  part 1 Build_PipelineMK2_C: base max 40.72, content 0.00/407.17 limit 100.0 through 0.00 Z 1505.0 [1500.0..1510.0] h 11.23
+  part 2 Build_PipelineJunction_Cross_C: base max 10.00, content 0.00/100.00 limit 100.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+pump+vol rise +40 head 0 keep-overfill: Build_PipelinePumpMk2_C port Connection0 faces V(X=-1.00, Y=-0.00), type 1
+pump+vol rise +40 head 0 keep-overfill: Build_PipelinePumpMk2_C port Connection1 faces V(X=1.00), type 2
+  pipe Build_PipelineMK2_C_2147465061: ends X=0.000 Y=27000.000 Z=150000.000 / X=2800.000 Y=27000.000 Z=150000.000, ports at X=0.000 Y=27000.000 Z=150000.000 / X=2800.000 Y=27000.000 Z=150000.000
+  pipe Build_PipelineMK2_C_2147465058: ends X=3200.000 Y=27000.000 Z=150000.000 / X=6000.000 Y=27000.000 Z=154000.000, ports at X=3200.000 Y=27000.000 Z=150000.000 / X=6000.000 Y=27000.000 Z=154000.000
+Built pump+vol rise +40 head 0 keep-overfill at 6000/min: networks before 63,64,66,67,65, after 68; 3 parts
+  part 0 Build_PipelineMK2_C: base max 37.17, content 0.00/371.65 limit 100.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+  part 1 Build_PipelineMK2_C: base max 64.81, content 0.00/648.08 limit 100.0 through 0.00 Z 1520.0 [1500.0..1540.0] h 40.75
+  part 2 Build_PipelinePumpMk2_C: base max 5.00, content 0.00/50.00 limit 100.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+Warm-up over, measuring
+--- 30 s window, 29.9 ticks/s ---
+Pump hook calls so far: 20871
+junction+vol rise +0 head 0        limit  60000/min: drained    59997/min, fed    60000/min, per-second    59980..   60000 | pipe A content 3849.24/3849.24 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 1000.00/1000.00 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 0.0 x1 power 0
+junction+vol rise +10 head 0       limit  60000/min: drained    60000/min, fed    60000/min, per-second    60000..   60000 | pipe A content 3849.24/3849.24 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 1000.00/1000.00 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 0.0 x1 power 0
+pump+vol rise +40 head 0           limit  60000/min: drained    60000/min, fed    60000/min, per-second    60000..   60000 | pipe A content 3716.50/3716.50 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 500.00/500.00 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 1000.0 default 1000.0 user -1.0; before override: box 1000.0 default 1000.0
+pump+vol rise +100 head 0          limit  60000/min: drained    60000/min, fed    60000/min, per-second    60000..   60000 | pipe A content 3716.50/3716.50 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 500.00/500.00 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 1000.0 default 1000.0 user -1.0; before override: box 1000.0 default 1000.0
+junction+vol rise +0 head 0 keep-overfill limit  60000/min: drained    59248/min, fed    59248/min, per-second    59243..   59249 | pipe A content 3848.00/3849.24 limit 1000.0 through 983.65 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 987.37/1000.00 limit 1000.0 through 987.43 Z 1500.0 [1500.0..1500.0] h 1.30 added 0.0 x1 power 0
+junction+vol rise +10 head 0 keep-overfill limit  60000/min: drained        0/min, fed        0/min, per-second        0..       0 | pipe A content 3864.75/3849.24 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 1004.00/1000.00 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 0.0 x1 power 0
+pump+vol rise +40 head 0 keep-overfill limit  60000/min: drained       80/min, fed      105/min, per-second        0..     421 | pipe A content 3708.21/3716.50 limit 1000.0 through 1.11 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 500.34/500.00 limit 1000.0 through -2.95 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 1000.0 default 1000.0 user -1.0; before override: box 1000.0 default 1000.0
+pump+vol rise +100 head 0 keep-overfill limit  60000/min: drained        0/min, fed        0/min, per-second        0..       0 | pipe A content 3731.37/3716.50 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 502.00/500.00 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 1000.0 default 1000.0 user -1.0; before override: box 1000.0 default 1000.0
+junction+vol rise +10 head 0 keep-overfill limit   6000/min: drained        0/min, fed        0/min, per-second        0..       0 | pipe A content 399.47/384.92 limit 100.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 104.13/100.00 limit 100.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 0.0 x1 power 0
+pump+vol rise +40 head 0 keep-overfill limit   6000/min: drained       78/min, fed      100/min, per-second       13..     158 | pipe A content 384.79/371.65 limit 100.0 through 1.51 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 50.82/50.00 limit 100.0 through -5.24 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 100.0 default 100.0 user -1.0; before override: box 100.0 default 100.0
+--- 30 s window, 29.9 ticks/s ---
+Pump hook calls so far: 29817
+junction+vol rise +0 head 0        limit  60000/min: drained    60000/min, fed    60000/min, per-second    60000..   60000 | pipe A content 3849.24/3849.24 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 1000.00/1000.00 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 0.0 x1 power 0
+junction+vol rise +10 head 0       limit  60000/min: drained    60000/min, fed    60000/min, per-second    60000..   60000 | pipe A content 3849.24/3849.24 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 1000.00/1000.00 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 0.0 x1 power 0
+pump+vol rise +40 head 0           limit  60000/min: drained    60000/min, fed    60000/min, per-second    60000..   60000 | pipe A content 3716.50/3716.50 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 500.00/500.00 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 1000.0 default 1000.0 user -1.0; before override: box 1000.0 default 1000.0
+pump+vol rise +100 head 0          limit  60000/min: drained    60000/min, fed    60000/min, per-second    60000..   60000 | pipe A content 3716.50/3716.50 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 500.00/500.00 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 1000.0 default 1000.0 user -1.0; before override: box 1000.0 default 1000.0
+junction+vol rise +0 head 0 keep-overfill limit  60000/min: drained    59249/min, fed    59249/min, per-second    59248..   59249 | pipe A content 3848.13/3849.24 limit 1000.0 through 987.52 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 987.50/1000.00 limit 1000.0 through 987.50 Z 1500.0 [1500.0..1500.0] h 1.30 added 0.0 x1 power 0
+junction+vol rise +10 head 0 keep-overfill limit  60000/min: drained        0/min, fed        0/min, per-second        0..       0 | pipe A content 3864.75/3849.24 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 1004.00/1000.00 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 0.0 x1 power 0
+pump+vol rise +40 head 0 keep-overfill limit  60000/min: drained       92/min, fed      108/min, per-second        0..     403 | pipe A content 3721.69/3716.50 limit 1000.0 through 1.08 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 500.33/500.00 limit 1000.0 through -2.97 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 1000.0 default 1000.0 user -1.0; before override: box 1000.0 default 1000.0
+pump+vol rise +100 head 0 keep-overfill limit  60000/min: drained        0/min, fed        0/min, per-second        0..       0 | pipe A content 3731.37/3716.50 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 502.00/500.00 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 1000.0 default 1000.0 user -1.0; before override: box 1000.0 default 1000.0
+junction+vol rise +10 head 0 keep-overfill limit   6000/min: drained        0/min, fed        0/min, per-second        0..       0 | pipe A content 399.47/384.92 limit 100.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 104.13/100.00 limit 100.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 0.0 x1 power 0
+pump+vol rise +40 head 0 keep-overfill limit   6000/min: drained       87/min, fed       75/min, per-second       13..     182 | pipe A content 380.54/371.65 limit 100.0 through 1.32 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 50.83/50.00 limit 100.0 through -5.11 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 100.0 default 100.0 user -1.0; before override: box 100.0 default 100.0
+--- 30 s window, 29.9 ticks/s ---
+Pump hook calls so far: 38767
+junction+vol rise +0 head 0        limit  60000/min: drained    60000/min, fed    60000/min, per-second    60000..   60000 | pipe A content 3849.24/3849.24 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 1000.00/1000.00 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 0.0 x1 power 0
+junction+vol rise +10 head 0       limit  60000/min: drained    60000/min, fed    60000/min, per-second    60000..   60000 | pipe A content 3849.24/3849.24 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle FUnixPlatformMisc::RequestExitWithStatus
+pump+vol rise +40 head 0           limit  60000/min: drained    60000/min, fed    60000/min, per-second    60000..   60000 | pipe A content 3716.50/3716.50 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 500.00/500.00 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 1000.0 default 1000.0 user -1.0; before override: box 1000.0 default 1000.0
+pump+vol rise +100 head 0          limit  60000/min: drained    60000/min, fed    60000/min, per-second    60000..   60000 | pipe A content 3716.50/3716.50 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 500.00/500.00 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 1000.0 default 1000.0 user -1.0; before override: box 1000.0 default 1000.0
+junction+vol rise +0 head 0 keep-overfill limit  60000/min: drained    59249/min, fed    59248/min, per-second    59248..   59249 | pipe A content 3848.03/3849.24 limit 1000.0 through 984.35 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 987.40/1000.00 limit 1000.0 through 987.45 Z 1500.0 [1500.0..1500.0] h 1.30 added 0.0 x1 power 0
+junction+vol rise +10 head 0 keep-overfill limit  60000/min: drained        0/min, fed        0/min, per-second        0..       0 | pipe A content 3864.75/3849.24 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 1004.00/1000.00 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 0.0 x1 power 0
+pump+vol rise +40 head 0 keep-overfill limit  60000/min: drained       76/min, fed       16/min, per-second        1..     354 | pipe A content 3689.20/3716.50 limit 1000.0 through 1.85 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 500.36/500.00 limit 1000.0 through -2.81 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 1000.0 default 1000.0 user -1.0; before override: box 1000.0 default 1000.0
+pump+vol rise +100 head 0 keep-overfill limit  60000/min: drained        0/min, fed        0/min, per-second        0..       0 | pipe A content 3731.37/3716.50 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 502.00/500.00 limit 1000.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 1000.0 default 1000.0 user -1.0; before override: box 1000.0 default 1000.0
+junction+vol rise +10 head 0 keep-overfill limit   6000/min: drained        0/min, fed        0/min, per-second        0..       0 | pipe A content 399.47/384.92 limit 100.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 104.13/100.00 limit 100.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30 added 0.0 x1 power 0
+pump+vol rise +40 head 0 keep-overfill limit   6000/min: drained       84/min, fed       77/min, per-second       12..     166 | pipe A content 376.99/371.65 limit 100.0 through 8.78 Z 1500.0 [1500.0..1500.0] h 1.30 | middle content 50.83/50.00 limit 100.0 through -5.30 Z 1500.0 [1500.0..1500.0] h 1.30 added 55.0 x1 power 1 pump limit 100.0 default 100.0 user -1.0; before override: box 100.0 default 100.0

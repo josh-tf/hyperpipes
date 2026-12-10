@@ -1,0 +1,58 @@
+Built pipe only at 6000/min: networks before 91,92,93, after 94; 1 parts
+  part 0 Build_PipelineMK2_C: base max 66.37, content 0.00/66.37 limit 100.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+junction (vanilla jct): junction Build_PipelineJunction_Cross_C_2147464999 with 4 connections
+  pipe Build_PipelineMK2_C_2147464997: ends X=0.000 Y=42000.000 Z=150000.000 / X=2900.000 Y=42000.000 Z=150000.000, ports at X=0.000 Y=42000.000 Z=150000.000 / X=2900.000 Y=42000.000 Z=150000.000
+  pipe Build_PipelineMK2_C_2147464994: ends X=3100.000 Y=42000.000 Z=150000.000 / X=6000.000 Y=42000.000 Z=150000.000, ports at X=3100.000 Y=42000.000 Z=150000.000 / X=6000.000 Y=42000.000 Z=150000.000
+Built junction (vanilla jct) at 6000/min: networks before 96,97,99,100,98, after 101; 3 parts
+  part 0 Build_PipelineMK2_C: base max 38.49, content 0.00/38.49 limit 100.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+  part 1 Build_PipelineMK2_C: base max 38.49, content 0.00/38.49 limit 100.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+  part 2 Build_PipelineJunction_Cross_C: base max 10.00, content 0.00/10.00 limit 10.0 through 0.00 Z 1500.0 [1500.0..1500.0] h 1.30
+Warm-up over, measuring
+--- 30 s window, 29.8 ticks/s ---
+junction               limit    600/min: drained      600/min, fed      600/min, per-second      600..     600 | pipe A content 38.49/38.49 limit 10.0 through 10.00 Z 1500.0 [1500.0..1500.0] h 1.30
+junction               limit   1200/min: drained     1200/min, fed     1200/min, per-second     1200..    1200 | pipe A content 38.49/38.49 limit 20.0 through 20.00 Z 1500.0 [1500.0..1500.0] h 1.30
+junction               limit   3000/min: drained     3000/min, fed     3000/min, per-second     3000..    3000 | pipe A content 46.07/38.49 limit 50.0 through 50.00 Z 1500.0 [1500.0..1500.0] h 1.30
+junction               limit   6000/min: drained     6000/min, fed     5993/min, per-second     6000..    6000 | pipe A content 51.09/38.49 limit 100.0 through 100.00 Z 1500.0 [1500.0..1500.0] h 1.30
+junction               limit  12000/min: drained     9989/min, fed     9989/min, per-second     9735..   10063 | pipe A content 51.09/38.49 limit 200.0 through 167.68 Z 1500.0 [1500.0..1500.0] h 1.30
+junction               limit  30000/min: drained     9989/min, fed     9989/min, per-second     9722..   10063 | pipe A content 51.09/38.49 limit 500.0 through 167.68 Z 1500.0 [1500.0..1500.0] h 1.30
+junction               limit  60000/min: drained     9989/min, fed     9989/min, per-second     9722..   10063 | pipe A content 51.09/38.49 limit 1000.0 through 167.68 Z 1500.0 [1500.0..1500.0] h 1.30
+junction +volume       limit   1200/min: drained     1200/min, fed     1200/min, per-second     1200..    1200 | pipe A content 76.98/76.98 limit 20.0 through 20.00 Z 1500.0 [1500.0..1500.0] h 1.30
+junction +volume       limit   3000/min: drained     3000/min, fed     3000/min, per-second     2999..    3000 | pipe A content 192.46/192.46 limit 50.0 through 50.00 Z 1500.0 [1500.0..1500.0] h 1.30
+junction +volume       limit   6000/min: drained     6000/min, fed     6000/min, per-second     5998..    6000 | pipe A content 384.92/384.92 limit 100.0 through 100.00 Z 1500.0 [1500.0..1500.0] h 1.30
+junction +volume       limit  12000/min: drained    11999/min, fed    12000/min, per-second    11996..   12000 | pipe A content 769.85/769.85 limit 200.0 through 200.00 Z 1500.0 [1500.0..1500.0] h 1.30
+junction +volume       limit  30000/min: drained    29998/min, fed    30000/min, per-second    29990..   30000 | pipe A content 1924.62/1924.62 limit 500.0 through 500.00 Z 1500.0 [1500.0..1500.0] h 1.30
+junction +volume       limit  60000/min: drained    59997/min, fed    60000/min, per-second    59980..   60000 | pipe A content 3849.24/3849.24 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30
+pipe only              limit   6000/min: drained     6000/min, fed     6000/min, per-second     6000..    6000 | pipe A content 82.62/66.37 limit 100.0 through 100.00 Z 1500.0 [1500.0..1500.0] h 1.30
+junction (vanilla jct) limit   6000/min: drained      600/min, fed      600/min, per-second      600..     600 | pipe A content 53.72/38.49 limit 100.0 through 10.00 Z 1500.0 [1500.0..1500.0] h 1.30
+--- 30 s window, 29.9 ticks/s ---
+junction               limit    600/min: drained      600/min, fed      600/min, per-second      600..     600 | pipe A content 38.49/38.49 limit 10.0 through 10.00 Z 1500.0 [1500.0..1500.0] h 1.30
+junction               limit   1200/min: drained     1200/min, fed     1200/min, per-second     1200..    1200 | pipe A content 38.49/38.49 limit 20.0 through 20.00 Z 1500.0 [1500.0..1500.0] h 1.30
+junction               limit   3000/min: drained     3000/min, fed     3000/min, per-second     3000..    3000 | pipe A content 46.07/38.49 limit 50.0 through 50.00 Z 1500.0 [1500.0..1500.0] h 1.30
+junction               limit   6000/min: drained     6000/min, fed     6000/min, per-second     6000..    6000 | pipe A content 51.09/38.49 limit 100.0 through 100.00 Z 1500.0 [1500.0..1500.0] h 1.30
+junction               limit  12000/min: drained    10060/min, fed    10060/min, per-second    10040..   10062 | pipe A content 51.09/38.49 limit 200.0 through 167.63 Z 1500.0 [1500.0..1500.0] h 1.30
+junction               limit  30000/min: drained    10060/min, fed    10060/min, per-second    10040..   10062 | pipe A content 51.09/38.49 limit 500.0 through 167.63 Z 1500.0 [1500.0..1500.0] h 1.30
+junction               limit  60000/min: drained    10060/min, fed    10060/min, per-second    10040..   10062 | pipe A content 51.09/38.49 limit 1000.0 through 167.63 Z 1500.0 [1500.0..1500.0] h 1.30
+junction +volume       limit   1200/min: drained     1200/min, fed     1200/min, per-second     1200..    1200 | pipe A content 76.98/76.98 limit 20.0 through 20.00 Z 1500.0 [1500.0..1500.0] h 1.30
+junction +volume       limit   3000/min: drained     3000/min, fed     3000/min, per-second     3000..    3000 | pipe A content 192.46/192.46 limit 50.0 through 50.00 Z 1500.0 [1500.0..1500.0] h 1.30
+junction +volume       limit   6000/min: drained     6000/min, fed     6000/min, per-second     6000..    6000 | pipe A content 384.92/384.92 limit 100.0 through 100.00 Z 1500.0 [1500.0..1500.0] h 1.30
+junction +volume       limit  12000/min: drained    12000/min, fed    12000/min, per-second    12000..   12000 | pipe A content 769.85/769.85 limit 200.0 through 200.00 Z 1500.0 [1500.0..1500.0] h 1.30
+junction +volume       limit  30000/min: drained    30000/min, fed    30000/min, per-second    30000..   30000 | pipe A content 1924.62/1924.62 limit 500.0 through 500.00 Z 1500.0 [1500.0..1500.0] h 1.30
+junction +volume       limit  60000/min: drained    60000/min, fed    60000/min, per-second    60000..   60000 | pipe A content 3849.24/3849.24 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30
+pipe only              limit   6000/min: drained     6000/min, fed     6000/min, per-second     6000..    6000 | pipe A content 82.62/66.37 limit 100.0 through 100.00 Z 1500.0 [1500.0..1500.0] h 1.30
+junction (vanilla jct) limit   6000/min: drained      600/min, fed      600/min, per-second      600..     600 | pipe A content 53.72/38.49 limit 100.0 through 10.00 Z 1500.0 [1500.0..1500.0] h 1.30
+--- 30 s window, 29.8 ticks/s ---
+junction               limit    600/min: drained      600/min, fed      600/min, per-second      600..     600 | pipe A content 38.49/38.49 limit 10.0 through 10.00 Z 1500.0 [1500.0..1500.0] h 1.30
+junction               limit   1200/min: drained     1200/min, fed     1200/min, per-second     1200..    1200 | pipe A content 38.49/38.49 limit 20.0 through 20.00 Z 1500.0 [1500.0..1500.0] h 1.30
+junction               limit   3000/min: drained     3000/min, fed     3000/min, per-second     2999..    3000 | pipe A content 46.07/38.49 limit 50.0 through 50.00 Z 1500.0 [1500.0..1500.0] h 1.30
+junction               limit   6000/min: drained     6000/min, fed     5998/min, per-second     5998..    6000 | pipe A content 51.09/38.49 limit 100.0 through 100.00 Z 1500.0 [1500.0..1500.0] h 1.30
+junction               limit  12000/min: drained    10027/min, fed    10027/min, per-second     9624..   10062 | pipe A content 51.09/38.49 limit 200.0 through 167.69 Z 1500.0 [1500.0..1500.0] h 1.30
+junction               limit  30000/min: drained    10027/min, fed    10027/min, per-second     9567..   10062 | pipe A content 51.09/38.49 limit 500.0 through 167.69 Z 1500.0 [1500.0..1500.0] h 1.30
+junction               limit  60000/min: drained    10027/min, fed    10027/min, per-second     9566..   10062 | pipe A content 51.09/38.49 limit 1000.0 through 167.69 Z 1500.0 [1500.0..1500.0] h 1.30
+junction +volume       limit   1200/min: drained     1200/min, fed     1200/min, per-second     1200..    1200 | pipe A content 76.98/76.98 limit 20.0 through 20.00 Z 1500.0 [1500.0..1500.0] h 1.30
+junction +volume       limit   3000/min: drained     3000/min, fed     3000/min, per-second     2999..    3000 | pipe A content 192.46/192.46 limit 50.0 through 50.00 Z 1500.0 [1500.0..1500.0] h 1.30
+junction +volume       limit   6000/min:FUnixPlatformMisc::RequestExitWithStatus
+junction +volume       limit  12000/min: drained    12000/min, fed    12000/min, per-second    11996..   12000 | pipe A content 769.85/769.85 limit 200.0 through 200.00 Z 1500.0 [1500.0..1500.0] h 1.30
+junction +volume       limit  30000/min: drained    30000/min, fed    30000/min, per-second    29990..   30000 | pipe A content 1924.62/1924.62 limit 500.0 through 500.00 Z 1500.0 [1500.0..1500.0] h 1.30
+junction +volume       limit  60000/min: drained    59999/min, fed    59999/min, per-second    59979..   60000 | pipe A content 3849.24/3849.24 limit 1000.0 through 1000.00 Z 1500.0 [1500.0..1500.0] h 1.30
+pipe only              limit   6000/min: drained     6000/min, fed     6000/min, per-second     5998..    6000 | pipe A content 82.62/66.37 limit 100.0 through 100.00 Z 1500.0 [1500.0..1500.0] h 1.30
+junction (vanilla jct) limit   6000/min: drained      600/min, fed      600/min, per-second      600..     600 | pipe A content 53.72/38.49 limit 100.0 through 10.00 Z 1500.0 [1500.0..1500.0] h 1.30
