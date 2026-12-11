@@ -188,6 +188,18 @@ if "--media" in sys.argv or "--icons" in sys.argv:
     subjects["junction"] = ([place(hyper_junction, hyperjunction, 0, 0)], 1000, 1000)
     subjects["pump"] = ([place(hyper_pump, hyperpump, 0, 0)], 1400, 1000)
     view = (-0.55, -1, 0.75)
+    if "--media" in sys.argv:
+        # The rest of the parts, for the "what you get" banner. The buffers' own material is a texture array Blender can't
+        # read, so they get a plain painted metal (the industrial one has its own textures).
+        paint = bpy.data.materials.new("buffer")
+        paint.use_nodes = True
+        bsdf = paint.node_tree.nodes["Principled BSDF"]
+        bsdf.inputs["Base Color"].default_value = (*[c * 1.6 for c in PAINT], 1)
+        bsdf.inputs["Metallic"].default_value, bsdf.inputs["Roughness"].default_value = 0.6, 0.45
+        industrial = material("industrial", find("T_IndustrialFluidContainer_BC.png"), find("T_IndustrialFluidContainer_Relf.png"))
+        subjects["junction-t"] = ([place(hyper_t, hyperjunction_t, 0, 0)], 1000, 1000)
+        subjects["buffer"] = ([place(load_obj("SM_Hyperbuffer"), [paint, lights], 0, 0)], 1000, 1200)
+        subjects["buffer-industrial"] = ([place(load_obj("SM_HyperbufferIndustrial"), [industrial, lights], 0, 0)], 1200, 1200)
     if "--icons" in sys.argv:
         # Square build menu icons (scripts/make-icons.py): four pieces, end cap towards the viewer, as the game's pipe icon.
         for o in subjects["pipe-runs"][0] + [o for t in range(7) for o in subjects["pipe-mk%d" % (t + 1)][0]]:
@@ -212,7 +224,7 @@ if "--media" in sys.argv or "--icons" in sys.argv:
         centre = Vector([(a + b) / 2 for a, b in zip(lo, hi)])
         size = max(b - a for a, b in zip(lo, hi))
         # The T's branch points to -Y in the game (+Y here, after the OBJ axis flip): view it from that side.
-        aim(centre, Vector((view[0], -view[1], view[2]) if name == "HyperjunctionT" else view).normalized() * size * 2.2, 35)
+        aim(centre, Vector((view[0], -view[1], view[2]) if name in ("HyperjunctionT", "junction-t") else view).normalized() * size * 2.2, 35)
         s.render.filepath = str(Path(out) / (("Icon_%s.png" if "--icons" in sys.argv else "render-%s.png") % name))
         bpy.ops.render.render(write_still=True)
     print("Media renders written to", out)

@@ -11,6 +11,8 @@ Six new tiers of pipe, built on the game's Mk.2 pipe with their own tier marking
 
 <img alt="Hyperpipe Mk.1 to Mk.6 and the Flux, with their limits: 1,200, 2,400, 6,000, 15,000, 30,000 and 60,000 m³ a minute, and 600 to 60,000 on the Flux" src="https://raw.githubusercontent.com/josh-tf/hyperpipes/main/docs/media/lineup-pipes.png" width="860">
 
+<img alt="Hyperjunction, Hyper T-Junction, Hyperpump, Hyper Fluid Buffer and Hyper Industrial Fluid Buffer" src="https://raw.githubusercontent.com/josh-tf/hyperpipes/main/docs/media/lineup-parts.png" width="860">
+
 - **Six tiers of pipe**, from 1,200 to 60,000 m³ a minute by default.
 - **The Flux:** use a placed one and type in a limit, from 600 to 60,000 m³ a minute, for its whole run.
 - **Hyperjunction** and **Hyper T-Junction:** join and split Hyperpipes four or three ways at up to 60,000 m³ a minute.
@@ -53,6 +55,8 @@ Built for Satisfactory 1.2.6 (CL520140) with SML 3.12.1. Windows client, plus Wi
 ## Learn more
 
 [Source](https://github.com/josh-tf/hyperpipes) · [Report a problem](https://github.com/josh-tf/hyperpipes/issues)
+
+Got an idea for a mod? Email me at `satisfactory (at) josh.tf` and I'll look into it.
 
 ## See also
 
