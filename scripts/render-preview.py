@@ -189,17 +189,9 @@ if "--media" in sys.argv or "--icons" in sys.argv:
     subjects["pump"] = ([place(hyper_pump, hyperpump, 0, 0)], 1400, 1000)
     view = (-0.55, -1, 0.75)
     if "--media" in sys.argv:
-        # The rest of the parts, for the "what you get" banner. The buffers' own material is a texture array Blender can't
-        # read, so they get a plain painted metal (the industrial one has its own textures).
-        paint = bpy.data.materials.new("buffer")
-        paint.use_nodes = True
-        bsdf = paint.node_tree.nodes["Principled BSDF"]
-        bsdf.inputs["Base Color"].default_value = (*[c * 1.6 for c in PAINT], 1)
-        bsdf.inputs["Metallic"].default_value, bsdf.inputs["Roughness"].default_value = 0.6, 0.45
-        industrial = material("industrial", find("T_IndustrialFluidContainer_BC.png"), find("T_IndustrialFluidContainer_Relf.png"))
+        # The T as well, for the parts graphic. The buffers keep the game's texture-array material, which Blender can't
+        # read, so make-media.py takes their game icons instead.
         subjects["junction-t"] = ([place(hyper_t, hyperjunction_t, 0, 0)], 1000, 1000)
-        subjects["buffer"] = ([place(load_obj("SM_Hyperbuffer"), [paint, lights], 0, 0)], 1000, 1200)
-        subjects["buffer-industrial"] = ([place(load_obj("SM_HyperbufferIndustrial"), [industrial, lights], 0, 0)], 1200, 1200)
     if "--icons" in sys.argv:
         # Square build menu icons (scripts/make-icons.py): four pieces, end cap towards the viewer, as the game's pipe icon.
         for o in subjects["pipe-runs"][0] + [o for t in range(7) for o in subjects["pipe-mk%d" % (t + 1)][0]]:

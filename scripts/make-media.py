@@ -13,4 +13,8 @@ subprocess.run(["blender", "-b", "--factory-startup", "--python", str(root / "sc
 for png in media.glob("render-*.png"):
     im = Image.open(png)
     im.crop(im.getbbox()).save(png)
+# The buffers' game material can't be rendered here; their game icons show the same models.
+for out, game in (("render-buffer.png", "IconDesc_FluidStorage_512.png"), ("render-buffer-industrial.png", "FluidStorageIndustrial_512.png")):
+    im = Image.open(sorted((root / "vanilla").rglob(game))[0]).convert("RGBA")
+    im.crop(im.getbbox()).save(media / out)
 print("renders written to", media)

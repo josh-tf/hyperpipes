@@ -12,9 +12,12 @@ const PIPES = []; for (let t = 1; t <= 7; t++) PIPES.push(await img('pipe-mk' + 
 const [RUNS, JUNCTION, PUMP, TEE, BUFFER, INDUSTRIAL] = await Promise.all(['pipe-runs', 'junction', 'pump', 'junction-t', 'buffer', 'buffer-industrial'].map(img));
 // The other parts, with what each does, for the second listing graphic.
 // [render, name, what it does, column width, image height]
-const PARTS = [[JUNCTION, 'Hyperjunction', '4-way, 60,000 m³/min', 150, 140], [TEE, 'Hyper T-Junction', '3-way, 60,000 m³/min', 150, 140],
-  [PUMP, 'Hyperpump', '50 m lift, 60,000 m³/min', 215, 150], [BUFFER, 'Hyper Fluid Buffer', '400 m³, fills at 60,000', 140, 210],
-  [INDUSTRIAL, 'Hyper Industrial Buffer', '2,400 m³, fills at 60,000', 175, 190]];
+const CONNECTORS = [[JUNCTION, 'Hyperjunction', '4-way, 60,000 m³/min', 230, 175], [TEE, 'Hyper T-Junction', '3-way, 60,000 m³/min', 230, 175],
+  [PUMP, 'Hyperpump', '50 m lift, 60,000 m³/min', 320, 175]];
+const BUFFERS = [[BUFFER, 'Hyper Fluid Buffer', '400 m³, fills and drains at 60,000 m³/min', 340, 210],
+  [INDUSTRIAL, 'Hyper Industrial Fluid Buffer', '2,400 m³, fills and drains at 60,000 m³/min', 340, 210]];
+const lineup = (parts, h) => `<div style="height:100%;display:flex;align-items:flex-end;justify-content:center;gap:20px;padding:0 10px 28px">
+    ${parts.map(([p, name, what, w, ih]) => `<div style="width:${w}px;text-align:center;white-space:nowrap"><div style="height:${h}px;display:flex;align-items:flex-end;justify-content:center"><img src="${p}" style="max-width:${w - 20}px;max-height:${ih}px"></div><div style="font:700 16px Plate;color:#ebf0ff;margin-top:12px">${name}</div><div style="font:700 12px Plate;color:#9fb3c3;margin-top:3px">${what}</div></div>`).join('')}</div>`;
 // Tier light colours, Mk.1 to Flux (make-textures.py TIER_COLOURS), and the junction and pump's accent.
 const colours = ['#28d7ff', '#ffaa1e', '#ff32c8', '#46ff5a', '#ff3c2d', '#965aff', '#ebf0ff'], rainbow = colours.join(',');
 const TIERS = [['Mk.1', '1,200'], ['Mk.2', '2,400'], ['Mk.3', '6,000'], ['Mk.4', '15,000'], ['Mk.5', '30,000'], ['Mk.6', '60,000'], ['Flux', '600 to 60,000']];
@@ -34,9 +37,9 @@ const pages = {
   // Listing graphic: every pipe, labelled with its limit.
   'lineup-pipes.png': [860, 440, `<div style="height:100%;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:14px 6px;padding:0 20px">
     ${PIPES.map((p, i) => `<div style="width:200px;text-align:center"><img src="${p}" style="width:180px"><div style="font:700 17px Plate;color:${colours[i]};margin-top:4px">${TIERS[i][0]}</div><div style="font:700 13px Plate;color:#9fb3c3">${TIERS[i][1]} m³/min</div></div>`).join('')}</div>`],
-  // Listing graphic: the junctions, pump and buffers, labelled.
-  'lineup-parts.png': [860, 330, `<div style="height:100%;display:flex;align-items:flex-end;justify-content:center;gap:6px;padding:0 10px 30px">
-    ${PARTS.map(([p, name, what, w, h]) => `<div style="width:${w}px;text-align:center;white-space:nowrap"><div style="height:215px;display:flex;align-items:flex-end;justify-content:center"><img src="${p}" style="max-width:${w - 10}px;max-height:${h}px"></div><div style="font:700 14px Plate;color:#ebf0ff;margin-top:10px">${name}</div><div style="font:700 12px Plate;color:#9fb3c3;margin-top:3px">${what}</div></div>`).join('')}</div>`],
+  // Listing graphics: the junctions and pump, then the buffers, labelled.
+  'lineup-connectors.png': [860, 290, lineup(CONNECTORS, 185)],
+  'lineup-buffers.png': [860, 310, lineup(BUFFERS, 220)],
   'logo.png': [512, 512, `<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:22px 0 26px">
     <div class=t style="font-size:66px">HYPERPIPES</div>
     <div style="position:relative;width:470px;height:300px"><img src="${RUNS}" style="position:absolute;left:0;top:0;width:470px">
@@ -52,4 +55,4 @@ for (const [name, [w, h, body]] of Object.entries(pages)) {
   await page.close();
 }
 await browser.close();
-console.log('banner.png, lineup-pipes.png, lineup-parts.png and logo.png written to', media);
+console.log('banner.png, lineup-pipes.png, lineup-connectors.png, lineup-buffers.png and logo.png written to', media);

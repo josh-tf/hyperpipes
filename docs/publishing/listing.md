@@ -11,12 +11,16 @@ Six new tiers of pipe, built on the game's Mk.2 pipe with their own tier marking
 
 <img alt="Hyperpipe Mk.1 to Mk.6 and the Flux, with their limits: 1,200, 2,400, 6,000, 15,000, 30,000 and 60,000 m³ a minute, and 600 to 60,000 on the Flux" src="https://raw.githubusercontent.com/josh-tf/hyperpipes/main/docs/media/lineup-pipes.png" width="860">
 
-<img alt="Hyperjunction, Hyper T-Junction, Hyperpump, Hyper Fluid Buffer and Hyper Industrial Fluid Buffer" src="https://raw.githubusercontent.com/josh-tf/hyperpipes/main/docs/media/lineup-parts.png" width="860">
-
 - **Six tiers of pipe**, from 1,200 to 60,000 m³ a minute by default.
 - **The Flux:** use a placed one and type in a limit, from 600 to 60,000 m³ a minute, for its whole run.
+
+<img alt="Hyperjunction, Hyper T-Junction and Hyperpump" src="https://raw.githubusercontent.com/josh-tf/hyperpipes/main/docs/media/lineup-connectors.png" width="860">
+
 - **Hyperjunction** and **Hyper T-Junction:** join and split Hyperpipes four or three ways at up to 60,000 m³ a minute.
 - **Hyperpump:** lifts 50 m, as a Pipeline Pump Mk.2, at up to 60,000 m³ a minute.
+
+<img alt="Hyper Fluid Buffer and Hyper Industrial Fluid Buffer" src="https://raw.githubusercontent.com/josh-tf/hyperpipes/main/docs/media/lineup-buffers.png" width="860">
+
 - **Hyper Fluid Buffer** and **Hyper Industrial Fluid Buffer:** hold 400 and 2,400 m³ by default, as the game's, and fill and drain at up to 60,000 m³ a minute instead of 600.
 - **Settings:** each tier's limit (600 to 60,000) and each Hyper buffer's capacity (up to 20,000 and 100,000 m³) are per-save sliders under Session Settings in the pause menu, applied straight away.
 

@@ -36,9 +36,11 @@ Pipe costs are per piece, scaled by length as the game's own pipes are.
 
 **The Hyperpipe Flux** has no fixed limit. Use a placed one (the interact key) and type a limit from 600 to 60,000 m³ a minute: every Flux pipe joined to it takes that limit, up to the next junction or pump. E or Esc closes the window. The save keeps each run's limit.
 
-![Hyperjunction, Hyper T-Junction, Hyperpump and the Hyper Fluid Buffers](docs/media/lineup-parts.png)
+![Hyperjunction, Hyper T-Junction and Hyperpump](docs/media/lineup-connectors.png)
 
 **The Hyperpump** lifts fluid 50 m, as a Pipeline Pump Mk.2, at the full 60,000.
+
+![Hyper Fluid Buffer and Hyper Industrial Fluid Buffer](docs/media/lineup-buffers.png)
 
 **The Hyper Fluid Buffers** hold what the game's Fluid Buffer and Industrial Fluid Buffer hold (400 and 2,400 m³) unless you change their capacity in the settings, and fill and drain at up to 60,000 m³ a minute instead of the game's 600.
 
@@ -59,7 +61,7 @@ Use the same mod version on host and clients, and keep a backup of saves you tes
 bash scripts/build.sh
 ```
 
-The banner, the pipe and parts lineups and the logo in `docs/media` come from `scripts/make-media.py` (renders) and `node scripts/make-banner.mjs` (layout).
+The banner, the pipe, connector and buffer lineups and the logo in `docs/media` come from `scripts/make-media.py` (renders) and `node scripts/make-banner.mjs` (layout).
 
 [Models and lights](docs/models.md) · [Flow research and tests](research/feasibility.md)
 
