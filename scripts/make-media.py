@@ -1,4 +1,4 @@
-"""Transparent renders of the pipes, Hyperjunction and Hyperpump for the banner and logo (docs/media), cropped to their
+"""Transparent renders of the pipes, junctions, pump and valves for the banner and logo (docs/media), cropped to their
 edges; scripts/make-banner.mjs composes them. Run scripts/make-textures.py and scripts/make-lights.py first, then:
     uv run --with pillow python scripts/make-media.py"""
 import subprocess

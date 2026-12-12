@@ -38,7 +38,7 @@ Pipe costs are per piece, scaled by length as the game's own pipes are.
 
 **The Hyperpipe Flux** has no fixed limit. Use a placed one (the interact key) and type a limit from 600 to 60,000 m³ a minute: every Flux pipe joined to it takes that limit, up to the next junction or pump. E or Esc closes the window. The save keeps each run's limit.
 
-![Hyperjunction, Hyper T-Junction and Hyperpump](docs/media/lineup-connectors.png)
+![Hyperjunction, Hyper T-Junction, Hyperpump, Hyper Valve and Hyper Overflow Valve](docs/media/lineup-connectors.png)
 
 **The Hyperpump** lifts fluid 50 m, as a Pipeline Pump Mk.2, at the full 60,000.
 

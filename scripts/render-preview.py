@@ -5,11 +5,12 @@ glow are approximated). Run scripts/make-textures.py first, then:
     blender -b --factory-startup --python scripts/render-preview.py -- <folder> --media   (transparent renders for docs/media;
         scripts/make-media.py runs this and crops them)
 """
+import math
 import sys
 from pathlib import Path
 
 import bpy
-from mathutils import Vector
+from mathutils import Quaternion, Vector
 
 root = Path(__file__).resolve().parents[1]
 out = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else str(root / "preview" / "pipes.png")
@@ -73,7 +74,7 @@ def glow(name, colour):
     return m
 
 
-def material(name, albedo, reflection, painted_below=0.3, paint_mask=None):
+def material(name, albedo, reflection, painted_below=0.3, paint_mask=None, normal=None):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     n, links = m.node_tree.nodes, m.node_tree.links
@@ -117,6 +118,15 @@ def material(name, albedo, reflection, painted_below=0.3, paint_mask=None):
     glow.operation, glow.inputs[1].default_value = "MULTIPLY", 3.0
     links.new(split.outputs["Blue"], glow.inputs[0])
     links.new(glow.outputs["Value"], bsdf.inputs["Emission Strength"])
+    if normal:  # Unreal's normal maps have green pointing the other way
+        nm, flip, bump = n.new("ShaderNodeTexImage"), n.new("ShaderNodeRGBCurve"), n.new("ShaderNodeNormalMap")
+        nm.image = bpy.data.images.load(find(normal))
+        nm.image.colorspace_settings.name = "Non-Color"
+        green = flip.mapping.curves[1].points
+        green[0].location, green[1].location = (0, 1), (1, 0)
+        links.new(nm.outputs["Color"], flip.inputs["Color"])
+        links.new(flip.outputs["Color"], bump.inputs["Color"])
+        links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
     return m
 
 
@@ -124,12 +134,16 @@ pipe, junction, pump = load("SM_Pipe.glb"), load("SM_Pipe_Junction_Cross_01.glb"
 hyper_junction, hyper_pump, hyper_t = load_obj("SM_Hyperjunction"), load_obj("SM_Hyperpump"), load_obj("SM_HyperjunctionT")
 hyper_valve, hyper_overflow = load_obj("SM_Hypervalve"), load_obj("SM_HypervalveOverflow")
 lights = material("lights", str(derived / "T_Hyperlights_BC.png"), str(derived / "T_Hyperlights_Refl.png"))
-tier = [material("Mk.%d" % t, str(derived / ("T_Hyperpipe_BC_Mk%d.png" % t)), str(derived / ("T_Hyperpipe_Refl_Mk%d.png" % t))) for t in range(1, 8)]
-hyperjunction = [material("hyperjunction", str(derived / "T_Hyperjunction_BC.png"), str(derived / "T_Hyperjunction_Refl.png")), lights]
+tier = [material("Mk.%d" % t, str(derived / ("T_Hyperpipe_BC_Mk%d.png" % t)), str(derived / ("T_Hyperpipe_Refl_Mk%d.png" % t)),
+                 normal="TX_PipeMK2_01_Normal.png") for t in range(1, 8)]
+hyperjunction = [material("hyperjunction", str(derived / "T_Hyperjunction_BC.png"), str(derived / "T_Hyperjunction_Refl.png"),
+                          normal="TX_PipeJunction_01_Normal.png"), lights]
 hyperjunction_t = [material("hyperjunctionT", str(derived / "T_HyperjunctionT_BC.png"), str(derived / "T_HyperjunctionT_Refl.png"),
-                            paint_mask=str(derived / "T_HyperjunctionT_AOMasks.png")), lights]
-hyperpump = [material("hyperpump", str(derived / "T_Hyperpump_BC.png"), str(derived / "T_Hyperpump_Refl.png"), 0.5), glow("hyperliquid", ACCENT), lights]
-hypervalve = [material("hypervalve", str(derived / "T_Hypervalve_BC.png"), str(derived / "T_Hypervalve_Refl.png"), 0.5),
+                            paint_mask=str(derived / "T_HyperjunctionT_AOMasks.png"), normal="TX_PipeJunction_T_N.png"), lights]
+hyperpump = [material("hyperpump", str(derived / "T_Hyperpump_BC.png"), str(derived / "T_Hyperpump_Refl.png"), 0.5,
+                      normal="TX_PipePumpMk2_N.png"), glow("hyperliquid", ACCENT), lights]
+hypervalve = [material("hypervalve", str(derived / "T_Hypervalve_BC.png"), str(derived / "T_Hypervalve_Refl.png"), 0.5,
+                       normal="TX_PipeValve_01_N.png"),
               material("gauge", str(derived / "GaugePreview_BC.png"), str(derived / "GaugePreview_Refl.png")), lights]
 game_pump = [material("pump", find("TX_PipePumpMk2_BC.png"), find("TX_PipePumpMk2_Refl.png"), 0.5), glow("liquid", LIQUID)]
 game_junction = [material("junction", find("TX_PipeJunction_01_Albedo.png"), find("TX_PipeJunction_01_Reflection.png"))]
@@ -142,6 +156,47 @@ def aim(centre, offset, lens):
     cam.location = centre + offset
     cam.rotation_euler = (-offset).to_track_quat("-Z", "Y").to_euler()
     cam.data.lens = lens
+
+
+# The game's own pipe icons' cameras, found by fitting its meshes to the icons' outlines (all under 1 px off): degrees
+# round, up and rolled, and the width of the view. The part fills the icon's width, centred in its height.
+SHOTS = {"Hyperpipe": (213.0, 8.0, 0, 25.4), "Hyperpump": (221.6, 8.4, 0, 25.6), "Hypervalve": (223.5, 7.5, 0, 29.1),
+         "Hyperjunction": (222.0, 29.6, 11.5, 20.6), "HyperjunctionT": (133.0, 30.1, 12.2, 19.0)}
+# The same for the pictures in docs/media; the pipe runs from higher up, so all three show.
+SHOTS.update({"pump": SHOTS["Hyperpump"], "valve": SHOTS["Hypervalve"], "valve-overflow": SHOTS["Hypervalve"], "junction": SHOTS["Hyperjunction"], "junction-t": SHOTS["HyperjunctionT"], "pipe-runs": (236.0, 28.0, 0, 22.0)})
+# Sun lights for the icons: energy, size in radians, colour, and where from (towards the camera, its left, up), matched
+# by eye to the light in the game's icons.
+LIGHTS = ((2.8, 0.6, (1, 0.97, 0.93), (0.1, 1, 1.3)), (0.7, 0.8, (0.85, 0.9, 1), (0.6, -1, 0.6)),
+          (2.0, 0.5, (0.85, 0.92, 1), (-1, 0.3, 0.9)), (0.8, 1.0, (0.9, 0.92, 1), (1, 0.2, 0.35)))
+
+
+def shoot(shot, points):
+    """Lights the points and slides the camera until their outline just fills the width, as the game's icons do."""
+    azimuth, up, roll, width = (math.radians(v) for v in shot)
+    direction = Vector((math.cos(up) * math.cos(azimuth), math.cos(up) * math.sin(azimuth), math.sin(up)))
+    front = Vector((direction.x, direction.y, 0)).normalized()
+    left = Vector((front.y, -front.x, 0))  # as the camera sees it
+    for o in [o for o in bpy.context.scene.objects if o.type == "LIGHT"]:
+        bpy.data.objects.remove(o)
+    for energy, angle, colour, at in LIGHTS:
+        light = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
+        light.data.energy, light.data.angle, light.data.color = energy, angle, colour
+        light.rotation_euler = (front * at[0] + left * at[1] + Vector((0, 0, at[2]))).to_track_quat("Z", "Y").to_euler()
+        bpy.context.scene.collection.objects.link(light)
+    turn = direction.to_track_quat("Z", "Y") @ Quaternion((0, 0, 1), -roll)
+    back, half = turn.inverted(), math.tan(width / 2)
+    seen = [back @ p for p in points]
+    right, left = max(p.x + half * p.z for p in seen), max(-p.x + half * p.z for p in seen)
+    x, z = (right - left) / 2, (right + left) / (2 * half)
+    low, high = min(p.y for p in seen), max(p.y for p in seen)
+    for _ in range(60):
+        y = (low + high) / 2
+        edges = [(p.y - y) / (z - p.z) for p in seen]
+        low, high = (y, high) if max(edges) + min(edges) > 0 else (low, y)
+    if max(edges) > half:
+        raise SystemExit("Taller than it is wide: the icon would be cut off")
+    cam.data.sensor_width, cam.data.angle = 36, width
+    cam.location, cam.rotation_euler = turn @ Vector((x, y, z)), turn.to_euler()
 
 
 if not {"--angles", "--media", "--icons"} & set(sys.argv):
@@ -178,23 +233,22 @@ s.cycles.use_denoising = False  # the Debian build has no OpenImageDenoise
 
 s.render.resolution_x, s.render.resolution_y = 1600, 1000
 if "--media" in sys.argv or "--icons" in sys.argv:
-    # One subject at a time on a transparent background, from the same three-quarter view.
+    # One subject at a time on a transparent background, lit and shot as the game's icons.
     s.render.film_transparent = True
-    s.cycles.samples = 96
-    fill = bpy.data.objects.new("fill", bpy.data.lights.new("fill", "SUN"))
-    fill.data.energy = 1.2
-    fill.rotation_euler = (0.9, 0.3, 0.8 + 3.14159)
-    bpy.context.scene.collection.objects.link(fill)
-    subjects = {"pipe-mk%d" % (t + 1): ([place(pipe, [tier[t]], x - 1.5, 0) for x in range(4)], 1400, 800) for t in range(7)}
+    s.cycles.samples = int(next((a[10:] for a in sys.argv if a.startswith("--samples=")), 384))
+    s.view_settings.view_transform = "Standard"  # AgX washes the orange paint out to peach
+    world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.10, 0.12, 0.19, 1)
+    subjects = {"pipe-mk%d" % (t + 1): ([place(pipe, [tier[t]], x - 1.5, 0) for x in range(4)], 1024, 1024) for t in range(7)}
     # Mk.1, Mk.6 and the Flux side by side, three pieces each, for the banner.
-    subjects["pipe-runs"] = ([place(pipe, [tier[t]], x - 3.5, (1 - i) * 1.6) for i, t in enumerate((0, 5, 6)) for x in range(8)], 1800, 1000)
-    subjects["junction"] = ([place(hyper_junction, hyperjunction, 0, 0)], 1000, 1000)
-    subjects["pump"] = ([place(hyper_pump, hyperpump, 0, 0)], 1400, 1000)
-    view = (-0.55, -1, 0.75)
+    subjects["pipe-runs"] = ([place(pipe, [tier[t]], x - 3.5, (1 - i) * 1.6) for i, t in enumerate((0, 5, 6)) for x in range(8)], 1800, 1800)
+    subjects["junction"] = ([place(hyper_junction, hyperjunction, 0, 0)], 1024, 1024)
+    subjects["pump"] = ([place(hyper_pump, hyperpump, 0, 0)], 1024, 1024)
     if "--media" in sys.argv:
-        # The T as well, for the parts graphic. The buffers keep the game's texture-array material, which Blender can't
+        # The T and the valves as well, for the parts graphic. The buffers keep the game's texture-array material, which Blender can't
         # read, so make-media.py takes their game icons instead.
-        subjects["junction-t"] = ([place(hyper_t, hyperjunction_t, 0, 0)], 1000, 1000)
+        subjects["junction-t"] = ([place(hyper_t, hyperjunction_t, 0, 0)], 1024, 1024)
+        subjects["valve"] = ([place(hyper_valve, hypervalve, 0, 0)], 1024, 1024)
+        subjects["valve-overflow"] = ([place(hyper_overflow, hypervalve, 0, 0)], 1024, 1024)
     if "--icons" in sys.argv:
         # Square build menu icons (scripts/make-icons.py): four pieces, end cap towards the viewer, as the game's pipe icon.
         for o in subjects["pipe-runs"][0] + [o for t in range(7) for o in subjects["pipe-mk%d" % (t + 1)][0]]:
@@ -206,7 +260,8 @@ if "--media" in sys.argv or "--icons" in sys.argv:
         subjects["HyperjunctionT"] = ([place(hyper_t, hyperjunction_t, 0, 0)], 600, 600)
         subjects["Hypervalve"] = ([place(hyper_valve, hypervalve, 0, 0)], 600, 600)
         subjects["HypervalveOverflow"] = ([place(hyper_overflow, hypervalve, 0, 0)], 600, 600)
-        view = (-0.8, -1, 0.4)
+        subjects = {name: (objects, 512, 512) for name, (objects, _, _) in subjects.items()}
+        s.cycles.samples = int(next((a[10:] for a in sys.argv if a.startswith("--samples=")), 768))
     for o in (pipe, junction, pump, hyper_junction, hyper_pump, hyper_t, hyper_valve, hyper_overflow):
         bpy.data.objects.remove(o)
     Path(out).mkdir(parents=True, exist_ok=True)
@@ -216,12 +271,7 @@ if "--media" in sys.argv or "--icons" in sys.argv:
                 o.hide_render = other is not objects
         s.render.resolution_x, s.render.resolution_y = w, h
         points = [o.location + v.co for o in objects for v in o.data.vertices]  # place() only moves; bound_box can be stale
-        lo = [min(p[i] for p in points) for i in range(3)]
-        hi = [max(p[i] for p in points) for i in range(3)]
-        centre = Vector([(a + b) / 2 for a, b in zip(lo, hi)])
-        size = max(b - a for a, b in zip(lo, hi))
-        # The T's branch points to -Y in the game (+Y here, after the OBJ axis flip): view it from that side.
-        aim(centre, Vector((view[0], -view[1], view[2]) if name in ("HyperjunctionT", "junction-t") else view).normalized() * size * 2.2, 35)
+        shoot(SHOTS.get(name) or SHOTS["Hypervalve" if name.startswith("Hypervalve") else "Hyperpipe"], points)
         s.render.filepath = str(Path(out) / (("Icon_%s.png" if "--icons" in sys.argv else "render-%s.png") % name))
         bpy.ops.render.render(write_still=True)
     print("Media renders written to", out)

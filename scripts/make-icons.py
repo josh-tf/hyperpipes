@@ -1,12 +1,13 @@
 """Build menu, research and MAM icons (assets/icons, committed) and the mod icon (Hyperpipes/Resources/Icon128.png).
-Renders each part in Blender (scripts/render-preview.py --icons), then crops it and centres it on a 256 px square.
+Renders each part in Blender (scripts/render-preview.py --icons) with the game's own icon camera, 512 px like its icons.
 Run scripts/make-textures.py and scripts/make-lights.py first, then:
     uv run --with pillow python scripts/make-icons.py"""
+import shutil
 import subprocess
 import tempfile
 from pathlib import Path
 
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw
 
 root = Path(__file__).resolve().parent.parent
 icons = root / "assets/icons"
@@ -15,16 +16,7 @@ with tempfile.TemporaryDirectory() as tmp:
     subprocess.run(["blender", "-b", "--factory-startup", "--python", str(root / "scripts/render-preview.py"), "--", tmp, "--icons"],
                    check=True, stdout=subprocess.DEVNULL)
     for png in sorted(Path(tmp).glob("Icon_*.png")):
-        im = Image.open(png)
-        # A soft bloom round the white lights, which Blender's render leaves out: near-white pixels, blurred and added.
-        lum = im.convert("L").point(lambda v: 255 if v > 225 else 0)
-        halo = Image.composite(im, Image.new("RGBA", im.size), lum).filter(ImageFilter.GaussianBlur(6))
-        im = Image.alpha_composite(im, ImageChops.multiply(halo, Image.new("RGBA", im.size, (255, 255, 255, 150))))
-        im = im.crop(im.getbbox())
-        im.thumbnail((236, 236), Image.LANCZOS)  # 10 px margin, as the game's icons
-        square = Image.new("RGBA", (256, 256))
-        square.paste(im, ((256 - im.width) // 2, (256 - im.height) // 2))
-        square.save(icons / png.name)
+        shutil.copy(png, icons / png.name)
         print(png.name)
 # The buffers keep the game's look (their material is a texture array, not retextured), so their icons are the game's
 # with the Hyperpipes mark, an outlined diamond round a solid one, in white on a dark disc.
@@ -39,7 +31,7 @@ for name, game in (("Hyperbuffer", "IconDesc_FluidStorage_512"), ("HyperbufferIn
     diamond = lambda a: [(cx, cy - a), (cx + a, cy), (cx, cy + a), (cx - a, cy)]
     d.polygon(diamond(130), outline=(235, 240, 255, 255), width=26)
     d.polygon(diamond(48), fill=(235, 240, 255, 255))
-    big.resize((256, 256), Image.LANCZOS).save(icons / ("Icon_%s.png" % name))
+    big.resize((512, 512), Image.LANCZOS).save(icons / ("Icon_%s.png" % name))
     print("Icon_%s.png" % name)
 resources = root / "Hyperpipes/Resources"
 resources.mkdir(exist_ok=True)
