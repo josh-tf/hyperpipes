@@ -7,6 +7,7 @@
 #include "Algo/Find.h"
 #include "Brushes/SlateColorBrush.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/BlueprintGeneratedClass.h"
 #include "Engine/Font.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
@@ -350,6 +351,22 @@ void CopyParentOverrides(UMaterialInterface *Material)
     AddMissing(Ours->TextureParameterValues, Parent->TextureParameterValues);
 }
 
+// A buildable's sparse data names its build effect (the pipes' own starts at once). It is private to the vanilla package,
+// so our cooked Blueprints lose it and the game plays its default effect, which waits about 3 s before a pipe appears.
+void GiveBuildEffect(UClass *Buildable)
+{
+    UObject *Defaults = Buildable->GetDefaultObject();
+    const UObject *Vanilla = Buildable->GetSuperClass()->GetDefaultObject();
+    const FProperty *Sparse = AFGBuildable::StaticClass()->FindPropertyByName(TEXT("mBuildableSparseDataCDO"));
+    // Not every vanilla part has one.
+    if (!Sparse || CastChecked<AFGBuildable>(Defaults)->GetBuildableSparseData() || !CastChecked<AFGBuildable>(Vanilla)->GetBuildableSparseData())
+        return;
+    Sparse->CopyCompleteValue_InContainer(Defaults, Vanilla);
+    // New parts copy only the properties on a list made when the class loaded, while this one was still empty.
+    if (auto *Blueprint = Cast<UBlueprintGeneratedClass>(Buildable))
+        Blueprint->UpdateCustomPropertyListForPostConstruction();
+}
+
 // The build gun's materialise effect looks for swap data on the material itself; ours are new instances of the game's
 // pipe material, so each gets a copy of the nearest one up its parent chain (as Hyperbelt's materials do).
 void GiveMaterialsBuildEffects()
@@ -619,6 +636,7 @@ void SetUp()
         const float Limit = Part.PerMinute / 60.f;
         Limits.Add(Buildable, Limit);
         UObject *Defaults = Buildable->GetDefaultObject();
+        GiveBuildEffect(Buildable);
         if (auto *Pipe = Cast<AFGBuildablePipeline>(Defaults))
             Pipe->mFlowLimit = Limit;
         if (Part.Research == Tiers)
