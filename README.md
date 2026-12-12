@@ -2,7 +2,7 @@
 
 ![Hyperpipes](docs/media/banner.png)
 
-An unofficial [Satisfactory](https://www.satisfactorygame.com/) mod, a companion to [Hyperbelt](https://github.com/josh-tf/hyperbelt). Six tiers of pipe, from 1,200 up to 60,000 m³ of fluid a minute by default (each tier's limit is a setting), plus the Flux, whose limit you type into each run, and junctions, a pump and fluid buffers that keep up with all of them.
+An unofficial [Satisfactory](https://www.satisfactorygame.com/) mod, a companion to [Hyperbelt](https://github.com/josh-tf/hyperbelt). Six tiers of pipe, from 1,200 up to 60,000 m³ of fluid a minute by default (each tier's limit is a setting), plus the Flux, whose limit you type into each run, and junctions, a pump, valves and fluid buffers that keep up with all of them.
 
 Built for Satisfactory 1.2.6 (CL520140) with SML 3.12.1. Windows client, plus Windows and Linux dedicated servers. In beta.
 
@@ -10,7 +10,7 @@ Built for Satisfactory 1.2.6 (CL520140) with SML 3.12.1. Windows client, plus Wi
 
 ## Get started
 
-1. Research the **Hyperpipes** tree in the MAM, one tier at a time. Mk.1 also unlocks the Hyperjunction, Hyper T-Junction, Hyperpump and Hyper Fluid Buffers.
+1. Research the **Hyperpipes** tree in the MAM, one tier at a time. Mk.1 also unlocks the Hyperjunction, Hyper T-Junction, Hyperpump, Hyper Valve, Hyper Overflow Valve and Hyper Fluid Buffers.
 2. Build them from the build menu's **Hyperpipes** section, after the Mk.2 pipes in Logistics. Prefer them in one place? Pause menu > **Mods** > **Hyperpipes** > **Show in the Hyper build menu tab** moves them to their own **Hyper** tab, shared with Hyperbelt and Hyperspawner when installed.
 
 | Tier | Default limit | Research (MAM) | Pipe |
@@ -25,6 +25,8 @@ Built for Satisfactory 1.2.6 (CL520140) with SML 3.12.1. Windows client, plus Wi
 | Hyperjunction | 60,000 m³/min | with Mk.1 | 4 Alclad Aluminum Sheet, 4 Plastic |
 | Hyper T-Junction | 60,000 m³/min | with Mk.1 | 3 Alclad Aluminum Sheet, 3 Plastic |
 | Hyperpump | 60,000 m³/min, 50 m lift | with Mk.1 | 4 Alclad Aluminum Sheet, 1 Turbo Motor, 1 Computer |
+| Hyper Valve | 0 to 60,000 m³/min, as you set it | with Mk.1 | 4 Alclad Aluminum Sheet, 4 Rubber |
+| Hyper Overflow Valve | 0 to 60,000 m³/min, once what feeds it is full | with Mk.1 | 4 Alclad Aluminum Sheet, 4 Rubber, 1 Computer |
 | Hyper Fluid Buffer | 400 m³, fills and drains at 60,000 m³/min | with Mk.1 | 10 Alclad Aluminum Sheet, 10 Plastic |
 | Hyper Industrial Fluid Buffer | 2,400 m³, fills and drains at 60,000 m³/min | with Mk.1 | 20 Alclad Aluminum Sheet, 20 Plastic, 2 Computer |
 
@@ -39,6 +41,10 @@ Pipe costs are per piece, scaled by length as the game's own pipes are.
 ![Hyperjunction, Hyper T-Junction and Hyperpump](docs/media/lineup-connectors.png)
 
 **The Hyperpump** lifts fluid 50 m, as a Pipeline Pump Mk.2, at the full 60,000.
+
+**The Hyper Valve** limits the flow through it to anything up to 60,000 m³ a minute, where the game's valve stops at 600. Use it (the interact key) and type a limit; 0 closes it. Fluid passes one way only, as through the game's valve.
+
+**The Hyper Overflow Valve** stays shut until the junction, buffer or machine feeding it is full, then lets through up to the limit you set: put it on a junction's side branch and that branch takes only what the main line can't, which keeps the main line's machines supplied first. It looks back along the pipes in front of it to whatever feeds them. Its window also takes the fill to hold that at, 100% by default; lower it to start overflowing sooner, for instance to keep a buffer only partly full. It opens and closes over several seconds rather than at once, so it settles instead of flapping.
 
 ![Hyper Fluid Buffer and Hyper Industrial Fluid Buffer](docs/media/lineup-buffers.png)
 

@@ -72,13 +72,14 @@ constexpr float TierPerMinute[Tiers] = {1200.f, 2400.f, 6000.f, 15000.f, 30000.f
 constexpr float AttachmentPerMinute = 60000.f;
 const TCHAR *const VanillaFactory = TEXT("/Game/FactoryGame/Buildable/Factory/");
 
-// Our icons (scripts/make-icons.py), or the vanilla Mk.2 pipe's if one is missing.
+// Our icons (scripts/make-icons.py), or the vanilla part's (the Mk.2 pipe's, or the valve's) if one is missing.
 UTexture2D *Icon(const FString &Name)
 {
-    if (UTexture2D *Ours = LoadObject<UTexture2D>(nullptr, *FString::Printf(TEXT("/Hyperpipes/Icon_%s.Icon_%s"), *Name, *Name)))
+    if (UTexture2D *Ours = LoadObject<UTexture2D>(nullptr, *FString::Printf(TEXT("/Hyperpipes/Icon_%s.Icon_%s"), *Name, *Name), nullptr, LOAD_NoWarn))
         return Ours;
-    UE_LOG(LogHyperpipes, Warning, TEXT("Missing icon %s; using the vanilla pipe's"), *Name);
-    UClass *Vanilla = LoadClass<UFGItemDescriptor>(nullptr, *FString::Printf(TEXT("%sPipelineMk2/Desc_PipelineMK2.Desc_PipelineMK2_C"), VanillaFactory));
+    const TCHAR *Fallback = Name.StartsWith(TEXT("Hypervalve")) ? TEXT("PipeValve/Desc_Valve.Desc_Valve_C") : TEXT("PipelineMk2/Desc_PipelineMK2.Desc_PipelineMK2_C");
+    UE_LOG(LogHyperpipes, Warning, TEXT("Missing icon %s; using %s's"), *Name, Fallback);
+    UClass *Vanilla = LoadClass<UFGItemDescriptor>(nullptr, *FString::Printf(TEXT("%s%s"), VanillaFactory, Fallback));
     return Vanilla ? UFGItemDescriptor::GetBigIcon(Vanilla) : nullptr;
 }
 
@@ -87,6 +88,18 @@ TMap<const UClass *, float> Limits;
 const float *LimitOf(const UObject *Buildable) { return Limits.Find(Buildable->GetClass()); }
 UClass *FluxClass = nullptr;
 bool IsFlux(const UObject *Buildable) { return Buildable && FluxClass && Buildable->GetClass() == FluxClass; }
+// The Hyper Valve and Overflow Valve: children of the game's valve, itself a pump with no head lift.
+UClass *ValveClass = nullptr, *OverflowClass = nullptr;
+bool IsOverflow(const UObject *Buildable) { return Buildable && OverflowClass && Buildable->GetClass() == OverflowClass; }
+bool IsValve(const UObject *Buildable) { return Buildable && ValveClass && (Buildable->GetClass() == ValveClass || IsOverflow(Buildable)); }
+// An Overflow Valve holds what feeds it at this fill unless one is typed in: 100%, which a junction reaches only once its
+// main line backs up (about 50% while it flows freely; research, valves). It opens and closes gradually, by OverflowRate
+// a second for each 100% the fill is off, rather than in one tick: a junction's box drains in a tick or two at 60,000, so
+// an on/off valve flapped and passed a few percent of what it should.
+constexpr float DefaultThreshold = 1.f, OverflowRate = 0.25f;
+// Each valve's entry is added as it begins play, on the game thread: factory ticks run in parallel (ParallelFor), so they
+// only look up and change their own value, never add. ponytail: one entry per Overflow Valve ever begun, never pruned.
+TMap<TWeakObjectPtr<const AFGBuildablePipelinePump>, float> Openings;
 
 // Session settings (pause menu > Session Settings), kept in each save: each tier's limit (m³/min), then each Hyper
 // buffer's capacity (m³). A save that never moved a slider stores nothing and takes the defaults.
@@ -188,6 +201,19 @@ void FluxUse(TCallScope<void (*)(AFGBuildable *, AFGCharacterPlayer *, const FUs
         HUD->OpenInteractUI(UHyperpipesFlowWidget::StaticClass(), Self);
 }
 
+// Using a Hyper Valve opens the same window (its Blueprint's own window goes to 600 at most).
+void ValveUse(TCallScope<void (*)(AFGBuildable *, AFGCharacterPlayer *, const FUseState &)> &Scope, AFGBuildable *Received, AFGCharacterPlayer *By,
+              const FUseState &)
+{
+    AFGBuildable *Self = Real(Received);
+    if (!IsValve(Self))
+        return;
+    Scope.Cancel();
+    AFGPlayerController *Player = By && By->IsLocallyControlled() ? Cast<AFGPlayerController>(By->GetController()) : nullptr;
+    if (AFGHUD *HUD = Player ? Cast<AFGHUD>(Player->GetHUD()) : nullptr)
+        HUD->OpenInteractUI(UHyperpipesFlowWidget::StaticClass(), Self);
+}
+
 void FluxLookAt(TCallScope<FText (*)(const AFGBuildable *, AFGCharacterPlayer *, const FUseState &)> &Scope, const AFGBuildable *Received,
                 AFGCharacterPlayer *By, const FUseState &State)
 {
@@ -207,16 +233,81 @@ void FluxLookAt(TCallScope<FText (*)(const AFGBuildable *, AFGCharacterPlayer *,
 // 1,000 m³/min per m³ at 30 Hz, so 100 m³ covers Mk.6 with room; the pump at 50 m³ capped Mk.6 at ~50,000.
 float AttachmentVolume(const UObject *Attachment) { return Attachment->IsA<AFGBuildablePipelinePump>() ? 20.f : 10.f; }
 
+// The box an Overflow Valve watches: the junction, buffer, pump or machine that feeds it, back along the pipes on its input
+// side. Not the pipe just before it: on a junction's side branch that pipe is a dead end, about 93% full while the main
+// line flows freely, whereas the junction is about half full then and over 100% once the main line backs up (research,
+// valves). A run of pipe that leads to nothing gives its far end.
+// ponytail: walks up to 64 pipes every tick; cache per valve if long feeder runs show in a profile.
+const FFluidBox *InputBox(AFGBuildablePipelinePump *Valve)
+{
+    UFGPipeConnectionComponent *End = nullptr;
+    for (UFGPipeConnectionComponent *Port : Valve->GetPipeConnections())
+        if (Port && Port->GetPipeConnectionType() == EPipeConnectionType::PCT_CONSUMER)
+            End = Port;
+    const FFluidBox *Last = nullptr;
+    for (int32 Hop = 0; End && Hop < 64; ++Hop)
+    {
+        auto *Other = Cast<UFGPipeConnectionComponent>(End->GetConnection());
+        IFGFluidIntegrantInterface *Feed = Other ? Other->GetFluidIntegrant() : nullptr;
+        if (!Feed)
+            break;
+        auto *Pipe = Cast<AFGBuildablePipeline>(Other->GetOwner());
+        if (!Pipe)
+            return Feed->GetFluidBox();
+        Last = Feed->GetFluidBox();
+        End = Pipe->GetPipeConnection0() == Other ? Pipe->GetPipeConnection1() : Pipe->GetPipeConnection0();
+    }
+    return Last;
+}
+
+// A Hyper Valve's limit (m³/s) and threshold (0 to 1), from its record or the defaults.
+float ValveLimit(const FHyperpipesValveRecord *Record) { return Record && Record->Limit >= 0.f ? Record->Limit : AttachmentPerMinute / 60.f; }
+float ValveThreshold(const FHyperpipesValveRecord *Record) { return Record && Record->Threshold >= 0.f ? Record->Threshold : DefaultThreshold; }
+const FHyperpipesValveRecord *ValveRecord(const AFGBuildablePipelinePump *Valve)
+{
+    const AHyperpipesSubsystem *Store = AHyperpipesSubsystem::Get(Valve);
+    return Store ? Store->FindValve(Valve) : nullptr;
+}
+
+// How far open (0 to 1) an Overflow Valve is this tick: opening while what feeds it is fuller than the threshold, closing
+// while it is less full. Starts shut (also after a load).
+float Opening(AFGBuildablePipelinePump *Valve, float Threshold, float Dt)
+{
+    float *Open = Openings.Find(Valve);
+    if (!Open)
+        return 0.f;
+    const FFluidBox *In = InputBox(Valve);
+    const float Error = In && In->MaxContent > 0.f ? In->Content / In->MaxContent - Threshold : -1.f;
+    *Open = FMath::Clamp(*Open + OverflowRate * Error * Dt, 0.f, 1.f);
+    return *Open;
+}
+
 // The pump puts its own limit (10) back on itself and its box every tick, so ours goes back on after (feasibility.md).
-void KeepPumpLimit(AFGBuildablePipelinePump *Pump)
+// A Hyper Valve takes the limit on its record (the game's own copy, which it caps at 600, is put back to match, as a valve
+// set to 0 is shut by the game's code); an Overflow Valve opens that far only as what feeds it fills. The Hyperpump
+// ignores the game's slider, as before: it would be capped at 600 the same way.
+void KeepPumpLimit(AFGBuildablePipelinePump *Pump, float Dt)
 {
     const float *Limit = LimitOf(Pump);
     if (!Limit)
         return;
     static const FFloatProperty *Default = FindFProperty<FFloatProperty>(AFGBuildablePipelinePump::StaticClass(), TEXT("mDefaultFlowLimit"));
+    static const FFloatProperty *User = FindFProperty<FFloatProperty>(AFGBuildablePipelinePump::StaticClass(), TEXT("mUserFlowLimit"));
     if (Default)
         Default->SetPropertyValue_InContainer(Pump, *Limit);
-    Pump->GetFluidBox()->FlowLimit = *Limit;
+    float Flow = *Limit;
+    if (IsValve(Pump))
+    {
+        const FHyperpipesValveRecord *Record = ValveRecord(Pump);
+        const float Set = FMath::Min(ValveLimit(Record), *Limit);
+        if (User)
+            User->SetPropertyValue_InContainer(Pump, Record && Record->Limit >= 0.f ? Set : -1.f);
+        Flow = Set;
+        // A box's limit of 0 means unlimited to the simulation (FFluidBox); a shut Overflow Valve takes a trickle instead.
+        if (IsOverflow(Pump) && Set > 0.f)
+            Flow = FMath::Max(Set * Opening(Pump, ValveThreshold(Record), Dt), 0.001f);
+    }
+    Pump->GetFluidBox()->FlowLimit = Flow;
 }
 
 // Also its capacity from the settings, so a changed one reaches every buffer by its next tick.
@@ -243,7 +334,7 @@ void GiveMaterialsBuildEffects()
     for (int32 Tier = 1; Tier <= Kinds; ++Tier)
         Paths.Add(FString::Printf(TEXT("/Hyperpipes/MI_HyperpipeMk%d.MI_HyperpipeMk%d"), Tier, Tier));
     Paths.Append({TEXT("/Hyperpipes/MI_Hyperjunction.MI_Hyperjunction"), TEXT("/Hyperpipes/MI_HyperjunctionT.MI_HyperjunctionT"), TEXT("/Hyperpipes/MI_Hyperpump.MI_Hyperpump"),
-                  TEXT("/Hyperpipes/MI_Hyperlights.MI_Hyperlights")});
+                  TEXT("/Hyperpipes/MI_Hypervalve.MI_Hypervalve"), TEXT("/Hyperpipes/MI_Hyperlights.MI_Hyperlights")});
     for (const FString &Path : Paths)
     {
         UMaterialInterface *Material = LoadObject<UMaterialInterface>(nullptr, *Path);
@@ -277,10 +368,13 @@ FLook JunctionLook{TEXT("SM_Pipe_Junction_Cross_01"), TEXT("/Hyperpipes/MI_Hyper
 FLook TJunctionLook{TEXT("SM_PipeJunction_T_01"), TEXT("/Hyperpipes/MI_HyperjunctionT.MI_HyperjunctionT"),
                     TEXT("/Hyperpipes/SM_HyperjunctionTLights.SM_HyperjunctionTLights")};
 FLook PumpLook{TEXT("SM_PipePumpMk2_01"), TEXT("/Hyperpipes/MI_Hyperpump.MI_Hyperpump"), TEXT("/Hyperpipes/SM_HyperpumpLights.SM_HyperpumpLights")};
+FLook ValveLook{TEXT("SM_PipeValve_01"), TEXT("/Hyperpipes/MI_Hypervalve.MI_Hypervalve"), TEXT("/Hyperpipes/SM_HypervalveLights.SM_HypervalveLights")};
+FLook OverflowLook{TEXT("SM_PipeValve_01"), TEXT("/Hyperpipes/MI_Hypervalve.MI_Hypervalve"), // the same valve with a third band
+                   TEXT("/Hyperpipes/SM_HypervalveOverflowLights.SM_HypervalveOverflowLights")};
 FLook BufferLook{TEXT("SM_FluidContainer_01"), nullptr, TEXT("/Hyperpipes/SM_HyperbufferLights.SM_HyperbufferLights")};
 FLook BufferIndustrialLook{TEXT("SM_IndustrialFluidContainer"), nullptr,
                            TEXT("/Hyperpipes/SM_HyperbufferIndustrialLights.SM_HyperbufferIndustrialLights")};
-FLook *const Looks[] = {&JunctionLook, &TJunctionLook, &PumpLook, &BufferLook, &BufferIndustrialLook};
+FLook *const Looks[] = {&JunctionLook, &TJunctionLook, &PumpLook, &ValveLook, &OverflowLook, &BufferLook, &BufferIndustrialLook};
 
 void LoadLooks()
 {
@@ -311,7 +405,8 @@ void Dress(AFGBuildable *Attachment)
     TInlineComponentArray<UStaticMeshComponent *> Meshes(Attachment);
     for (UStaticMeshComponent *Mesh : Meshes)
     {
-        FLook *const *Found = Mesh->GetStaticMesh() ? Algo::FindByPredicate(Looks, [Mesh](const FLook *L) { return L->Mesh == Mesh->GetStaticMesh()->GetFName(); }) : nullptr;
+        FLook *const *Found = Mesh->GetStaticMesh() ? Algo::FindByPredicate(Looks, [&](const FLook *L)
+            { return L->Mesh == Mesh->GetStaticMesh()->GetFName() && (L == &OverflowLook) == IsOverflow(Attachment); }) : nullptr;
         if (!Found || !(*Found)->LoadedLights)
             continue;
         const FLook &Look = **Found;
@@ -384,7 +479,7 @@ FText PipeInfo(float PerMinute)
 FText TierName(int32 Tier) { return FText::Format(NSLOCTEXT("Hyperpipes", "PipeName", "Hyperpipe Mk.{0}"), Tier + 1); }
 FText ResearchInfo(int32 Tier, float PerMinute)
 {
-    return Tier == 0 ? FText::Format(NSLOCTEXT("Hyperpipes", "ResearchFirst", "Unlocks the {0} (up to {1} m³ per minute), the Hyperjunction and T-Junction, the Hyperpump and the Hyper Fluid Buffers."),
+    return Tier == 0 ? FText::Format(NSLOCTEXT("Hyperpipes", "ResearchFirst", "Unlocks the {0} (up to {1} m³ per minute), the Hyperjunction and T-Junction, the Hyperpump, the Hyper Valve and Overflow Valve, and the Hyper Fluid Buffers."),
                                      TierName(Tier), Number(PerMinute))
                      : FText::Format(NSLOCTEXT("Hyperpipes", "ResearchInfo", "Unlocks the {0}: up to {1} m³ of fluid per minute."), TierName(Tier), Number(PerMinute));
 }
@@ -446,6 +541,14 @@ void SetUp()
     Parts.Add({TEXT("Hyperpump"), NSLOCTEXT("Hyperpipes", "PumpName", "Hyperpump"),
                NSLOCTEXT("Hyperpipes", "PumpInfo", "Lifts fluid up to 50 m, as a Pipeline Pump Mk.2, at up to 60,000 m³ per minute."),
                AttachmentPerMinute, Items({{TEXT("AluminumPlate"), 4}, {TEXT("MotorLightweight"), 1}, {TEXT("Computer"), 1}}), 0});
+    Parts.Add({TEXT("Hypervalve"), NSLOCTEXT("Hyperpipes", "ValveName", "Hyper Valve"),
+               NSLOCTEXT("Hyperpipes", "ValveInfo", "Limits the flow through it to anything up to 60,000 m³ per minute; 0 closes it. Fluid passes one way only."),
+               AttachmentPerMinute, Items({{TEXT("AluminumPlate"), 4}, {TEXT("Rubber"), 4}}), 0});
+    Parts.Add({TEXT("HypervalveOverflow"), NSLOCTEXT("Hyperpipes", "OverflowName", "Hyper Overflow Valve"),
+               NSLOCTEXT("Hyperpipes", "OverflowInfo",
+                         "Lets fluid through, up to the limit you set, only once the pipe or buffer feeding it is as full as you choose. On a junction's "
+                         "side branch it takes only what the main line can't."),
+               AttachmentPerMinute, Items({{TEXT("AluminumPlate"), 4}, {TEXT("Rubber"), 4}, {TEXT("Computer"), 1}}), 0});
     // The game's buffers fill and drain at their own limit, whatever pipes feed them; these take the fastest tier's.
     Parts.Add({TEXT("Hyperbuffer"), NSLOCTEXT("Hyperpipes", "BufferName", "Hyper Fluid Buffer"),
                BufferInfo(0, DefaultSettings[Tiers]),
@@ -499,6 +602,15 @@ void SetUp()
             FluxClass = Buildable;
             if (const auto *Useable = FindFProperty<FBoolProperty>(AFGBuildable::StaticClass(), TEXT("mIsUseable")))
                 Useable->SetPropertyValue_InContainer(Defaults, true);
+        }
+        if (Part.Asset.StartsWith(TEXT("Hypervalve")))
+        {
+            if (!Buildable->IsChildOf<AFGBuildablePipelinePump>())
+                UE_LOG(LogHyperpipes, Error, TEXT("%s is not a pump; the game's valve has changed class"), *Part.Asset);
+            (Part.Asset == TEXT("Hypervalve") ? ValveClass : OverflowClass) = Buildable;
+            // Our window, should anything open the building's own (ValveUse opens it on use).
+            if (const auto *Widget = FindFProperty<FSoftClassProperty>(AFGBuildable::StaticClass(), TEXT("mInteractWidgetSoftClass")))
+                Widget->SetPropertyValue_InContainer(Defaults, FSoftObjectPtr(UHyperpipesFlowWidget::StaticClass()));
         }
         SetText(Defaults, TEXT("mDisplayName"), Part.Name);
         SetText(Defaults, TEXT("mDescription"), Part.Description);
@@ -772,6 +884,7 @@ void UHyperpipesGameInstanceModule::DispatchLifecycleEvent(ELifecyclePhase Phase
     });
     SUBSCRIBE_METHOD_VIRTUAL(AFGBuildable::OnUse_Implementation, GetMutableDefault<AFGBuildablePipeline>(), &FluxUse);
     SUBSCRIBE_METHOD_VIRTUAL(AFGBuildable::GetLookAtDecription_Implementation, GetMutableDefault<AFGBuildablePipeline>(), &FluxLookAt);
+    SUBSCRIBE_METHOD_VIRTUAL(AFGBuildable::OnUse_Implementation, GetMutableDefault<AFGBuildablePipelinePump>(), &ValveUse);
     // A Flux pipe split by a junction, or merged, keeps its limit.
     SUBSCRIBE_METHOD_AFTER(AFGBuildablePipeline::Split, [](const TArray<AFGBuildablePipeline *> &Pieces, AFGBuildablePipeline *From, float, bool, AActor *) {
         if (AHyperpipesSubsystem *Store = AHyperpipesSubsystem::Get(From))
@@ -789,6 +902,8 @@ void UHyperpipesGameInstanceModule::DispatchLifecycleEvent(ELifecyclePhase Phase
                                    [](AFGBuildablePipelineAttachment *Attachment) {
                                        if (const float *Limit = LimitOf(Attachment))
                                            Scale(*Attachment->GetFluidBox(), *Limit, AttachmentVolume(Attachment));
+                                       if (IsOverflow(Attachment))
+                                           Openings.Add(Cast<AFGBuildablePipelinePump>(Attachment), 0.f);
                                    });
     SUBSCRIBE_METHOD_VIRTUAL(AFGBuildablePipeReservoir::BeginPlay, GetMutableDefault<AFGBuildablePipeReservoir>(),
                              [](TCallScope<void (*)(AFGBuildablePipeReservoir *)> &, AFGBuildablePipeReservoir *Buffer) { Dress(Buffer); });
@@ -798,7 +913,7 @@ void UHyperpipesGameInstanceModule::DispatchLifecycleEvent(ELifecyclePhase Phase
     SUBSCRIBE_METHOD_VIRTUAL_AFTER(AFGBuildablePipeReservoir::Factory_Tick, GetMutableDefault<AFGBuildablePipeReservoir>(),
                                    [](AFGBuildablePipeReservoir *Buffer, float) { KeepBufferLimit(Buffer); });
     SUBSCRIBE_METHOD_VIRTUAL_AFTER(AFGBuildablePipelinePump::Factory_Tick, GetMutableDefault<AFGBuildablePipelinePump>(),
-                                   [](AFGBuildablePipelinePump *Pump, float) { KeepPumpLimit(Pump); });
+                                   [](AFGBuildablePipelinePump *Pump, float Dt) { KeepPumpLimit(Pump, Dt); });
 #endif
 }
 
@@ -850,6 +965,7 @@ void AHyperpipesSubsystem::GetLifetimeReplicatedProps(TArray<FLifetimeProperty> 
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(AHyperpipesSubsystem, Shown);
     DOREPLIFETIME(AHyperpipesSubsystem, Settings);
+    DOREPLIFETIME(AHyperpipesSubsystem, ValvesShown);
 }
 
 void AHyperpipesSubsystem::BeginPlay()
@@ -864,6 +980,7 @@ void AHyperpipesSubsystem::BeginPlay()
             Manager->SubscribeToOptionUpdate(SettingKey(Index), FOnOptionUpdated::CreateUObject(this, &AHyperpipesSubsystem::OnSetting));
     Settings = TArray<float>(CurrentSettings, SettingCount);
     Records.RemoveAll([](const FHyperpipesRecord &Record) { return !IsValid(Record.Pipe); });
+    Valves.RemoveAll([](const FHyperpipesValveRecord &Record) { return !IsValid(Record.Valve); });
     for (TActorIterator<AFGBuildablePipeline> It(GetWorld()); It; ++It)
         if (const float *Known = Find(*It)) // a pipe that began play before the saved records were read has Mk.1's limit
             ApplyLimit(*It, *Known);
@@ -901,6 +1018,34 @@ void AHyperpipesSubsystem::OnRep_Settings()
 void AHyperpipesSubsystem::PreSaveGame_Implementation(int32, int32)
 {
     Records.RemoveAll([](const FHyperpipesRecord &Record) { return !IsValid(Record.Pipe); });
+    Valves.RemoveAll([](const FHyperpipesValveRecord &Record) { return !IsValid(Record.Valve); });
+}
+
+// ponytail: linear scan every tick per Hyper Valve; index by valve if saves with hundreds of them tick slowly.
+const FHyperpipesValveRecord *AHyperpipesSubsystem::FindValve(const AFGBuildablePipelinePump *Valve) const
+{
+    for (const TArray<FHyperpipesValveRecord> *List : {&Valves, &ValvesShown})
+        for (const FHyperpipesValveRecord &Record : *List)
+            if (Record.Valve == Valve)
+                return &Record;
+    return nullptr;
+}
+
+void AHyperpipesSubsystem::SetValve(AFGBuildablePipelinePump *Valve, float PerMinute, float ThresholdPercent)
+{
+    if (!HasAuthority() || !IsValid(Valve) || !IsValve(Valve) || !FMath::IsFinite(PerMinute) || !FMath::IsFinite(ThresholdPercent))
+        return;
+    FHyperpipesValveRecord *Known = Valves.FindByPredicate([Valve](const FHyperpipesValveRecord &Record) { return Record.Valve == Valve; });
+    if (!Known)
+    {
+        Known = &Valves.AddDefaulted_GetRef();
+        Known->Valve = Valve;
+    }
+    Known->Limit = FMath::RoundToFloat(FMath::Clamp(PerMinute, 0.f, AttachmentPerMinute)) / 60.f;
+    if (IsOverflow(Valve) && ThresholdPercent >= 0.f)
+        Known->Threshold = FMath::RoundToFloat(FMath::Min(ThresholdPercent, 100.f)) / 100.f;
+    UE_LOG(LogHyperpipes, Display, TEXT("%s set to %.0f m³/min, opens at %.0f%%"), *Valve->GetName(), Known->Limit * 60.f, ValveThreshold(Known) * 100.f);
+    Publish();
 }
 
 // ponytail: linear scans; index by pipe if saves with thousands of Flux pipes load slowly.
@@ -938,6 +1083,12 @@ void AHyperpipesSubsystem::Publish()
             Now.Add(Record);
     if (Now != Shown)
         Shown = MoveTemp(Now);
+    TArray<FHyperpipesValveRecord> NowValves;
+    for (const FHyperpipesValveRecord &Record : Valves)
+        if (IsValid(Record.Valve) && NowValves.Num() < 2048)
+            NowValves.Add(Record);
+    if (NowValves != ValvesShown)
+        ValvesShown = MoveTemp(NowValves);
 }
 
 // A Flux pipe with no record takes its run's limit, or the last one typed in, or Mk.1's.
@@ -1022,6 +1173,12 @@ void UHyperpipesRemoteCallObject::Server_SetLimit_Implementation(AFGBuildablePip
         Store->SetRunLimit(Pipe, PerMinute);
 }
 
+void UHyperpipesRemoteCallObject::Server_SetValve_Implementation(AFGBuildablePipelinePump *Valve, float PerMinute, float ThresholdPercent)
+{
+    if (AHyperpipesSubsystem *Store = AHyperpipesSubsystem::Get(this))
+        Store->SetValve(Valve, PerMinute, ThresholdPercent);
+}
+
 // The window is Hyperbelt's speed window (same colours, font, buttons and close path), without its plate art.
 namespace
 {
@@ -1102,27 +1259,39 @@ UHyperpipesFlowWidget::UHyperpipesFlowWidget(const FObjectInitializer &ObjectIni
 
 TSharedRef<SWidget> UHyperpipesFlowWidget::RebuildWidget()
 {
-    // Weak: the text below is read every frame, and someone else can dismantle the pipe while the window is open.
+    // Weak: the text below is read every frame, and someone else can dismantle the pipe or valve while the window is open.
     const TWeakObjectPtr<AFGBuildablePipeline> Pipe = Cast<AFGBuildablePipeline>(mInteractObject);
-    const auto PerMinute = [Pipe] { return FMath::RoundToInt(Pipe.IsValid() ? CurrentPerMinute(Pipe.Get()) : TierPerMinute[0]); };
+    const TWeakObjectPtr<AFGBuildablePipelinePump> Valve = Cast<AFGBuildablePipelinePump>(mInteractObject);
+    const bool bValve = Valve.IsValid(), bOverflow = IsOverflow(Valve.Get());
+    const auto PerMinute = [Pipe, Valve] {
+        if (Valve.IsValid())
+            return FMath::RoundToInt(ValveLimit(ValveRecord(Valve.Get())) * 60.f);
+        return FMath::RoundToInt(Pipe.IsValid() ? CurrentPerMinute(Pipe.Get()) : TierPerMinute[0]);
+    };
+    const auto Percent = [Valve] { return FMath::RoundToInt(100.f * ValveThreshold(Valve.IsValid() ? ValveRecord(Valve.Get()) : nullptr)); };
+    const FText Title = bOverflow ? NSLOCTEXT("Hyperpipes", "OverflowName", "Hyper Overflow Valve")
+                        : bValve  ? NSLOCTEXT("Hyperpipes", "ValveName", "Hyper Valve")
+                                  : NSLOCTEXT("Hyperpipes", "FluxName", "Hyperpipe Flux");
     const auto TitleBar = Surface(
-        SNew(SHorizontalBox) + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(16, 0)[Text(NSLOCTEXT("Hyperpipes", "FluxName", "Hyperpipe Flux"), 18)] +
+        SNew(SHorizontalBox) + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(16, 0)[Text(Title, 18)] +
             SHorizontalBox::Slot().AutoWidth()[SNew(SBox).WidthOverride(54).HeightOverride(42)[Action(FText::FromString(TEXT("×")), [this] { return Close(); })]],
         Hex(TEXT("3E3E3E")), FMargin(0));
     const auto Identity = Surface(
         SNew(SHorizontalBox) + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[Text(NSLOCTEXT("Hyperpipes", "BoxNow", "Current limit"), 16)] +
-            SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(STextBlock).Font(Font(14, true)).ColorAndOpacity(FicsitOrange).Text_Lambda([PerMinute] {
-                return FText::Format(NSLOCTEXT("Hyperpipes", "BoxRate", "{0} M³ / MIN"), FText::AsNumber(PerMinute()));
+            SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(STextBlock).Font(Font(14, true)).ColorAndOpacity(FicsitOrange).Text_Lambda([PerMinute, Percent, bOverflow] {
+                const FText Rate = FText::Format(NSLOCTEXT("Hyperpipes", "BoxRate", "{0} M³ / MIN"), FText::AsNumber(PerMinute()));
+                return bOverflow ? FText::Format(NSLOCTEXT("Hyperpipes", "BoxRateAt", "{0} · OPENS AT {1}%"), Rate, FText::AsNumber(Percent())) : Rate;
             })],
         PanelRaised, FMargin(16, 10));
     auto Presets = SNew(SHorizontalBox);
-    for (const int32 Preset : {600, 2400, 6000, 15000, 30000, 60000})
+    const TArray<int32> PresetValues = bValve ? TArray<int32>{0, 600, 2400, 6000, 15000, 60000} : TArray<int32>{600, 2400, 6000, 15000, 30000, 60000};
+    for (const int32 Preset : PresetValues)
         Presets->AddSlot().FillWidth(1).Padding(0, 0, Preset == 60000 ? 0 : 6, 0)[Action(FText::AsNumber(Preset), [this, Preset] {
             if (Field)
                 Field->SetText(FText::FromString(FString::FromInt(Preset)));
             return FReply::Handled();
         })];
-    const auto Body = SNew(SVerticalBox) +
+    const TSharedRef<SVerticalBox> Body = SNew(SVerticalBox) +
                       SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)[Text(NSLOCTEXT("Hyperpipes", "BoxLabel", "FLOW LIMIT (M³ PER MINUTE)"), 12, TextMuted, true)] +
                       SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 10)[SAssignNew(Field, SEditableTextBox)
                                                                                  .Style(&InputStyle())
@@ -1132,11 +1301,26 @@ TSharedRef<SWidget> UHyperpipesFlowWidget::RebuildWidget()
                                                                                      if (Type == ETextCommit::OnEnter)
                                                                                          Apply();
                                                                                  })] +
-                      SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 12)[Presets] +
-                      SVerticalBox::Slot().AutoHeight()[Text(
-                          FText::Format(NSLOCTEXT("Hyperpipes", "BoxHint", "{0} to {1}. Sets every Flux pipe joined to this one; junctions and pumps end the run."),
-                                        FText::AsNumber(int32(FluxMinPerMinute)), FText::AsNumber(int32(FluxMaxPerMinute))),
-                          12, TextMuted)];
+                      SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 12)[Presets];
+    if (bOverflow)
+        Body->AddSlot().AutoHeight().Padding(0, 0, 0, 6)[Text(NSLOCTEXT("Hyperpipes", "BoxThreshold", "OPENS WHEN WHAT FEEDS IT IS THIS FULL (%)"), 12, TextMuted, true)];
+    if (bOverflow)
+        Body->AddSlot().AutoHeight().Padding(0, 0, 0, 12)[SAssignNew(ThresholdField, SEditableTextBox)
+                                                              .Style(&InputStyle())
+                                                              .Text(FText::FromString(FString::FromInt(Percent())))
+                                                              .SelectAllTextWhenFocused(true)
+                                                              .OnTextCommitted_Lambda([this](const FText &, ETextCommit::Type Type) {
+                                                                  if (Type == ETextCommit::OnEnter)
+                                                                      Apply();
+                                                              })];
+    Body->AddSlot().AutoHeight()[Text(
+        bOverflow ? NSLOCTEXT("Hyperpipes", "BoxHintOverflow",
+                              "0 to 60,000, and 0 to 100%. Shut while the pipe or buffer feeding it is less full than that; open, it lets through up to "
+                              "the limit. On a junction's side branch it takes only what the main line can't.")
+        : bValve ? NSLOCTEXT("Hyperpipes", "BoxHintValve", "0 to 60,000; 0 closes the valve. Fluid passes one way only.")
+                 : FText::Format(NSLOCTEXT("Hyperpipes", "BoxHint", "{0} to {1}. Sets every Flux pipe joined to this one; junctions and pumps end the run."),
+                                 FText::AsNumber(int32(FluxMinPerMinute)), FText::AsNumber(int32(FluxMaxPerMinute))),
+        12, TextMuted)];
     const auto Footer = Surface(
         SNew(SHorizontalBox) +
             SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 14, 0)[SNew(SBox).MinDesiredWidth(140)[Action(NSLOCTEXT("Hyperpipes", "BoxSet", "Set limit"), [this] { return Apply(); }, true)]] +
@@ -1162,15 +1346,21 @@ void UHyperpipesFlowWidget::NativeConstruct()
 
 FReply UHyperpipesFlowWidget::Apply()
 {
-    // Digits only: limits are whole numbers, and thousands separators differ by language.
-    FString Digits;
-    for (const TCHAR Char : Field ? Field->GetText().ToString() : FString())
-        if (FChar::IsDigit(Char))
-            Digits.AppendChar(Char);
+    // Digits only: limits are whole numbers, and thousands separators differ by language. Empty: leave it as it is (-1).
+    const auto Number = [](const TSharedPtr<SEditableTextBox> &Box) {
+        FString Digits;
+        for (const TCHAR Char : Box ? Box->GetText().ToString() : FString())
+            if (FChar::IsDigit(Char))
+                Digits.AppendChar(Char);
+        return Digits.IsEmpty() ? -1.f : FCString::Atof(*Digits);
+    };
+    const float PerMinute = Number(Field);
     auto *Player = Cast<AFGPlayerController>(GetOwningPlayer());
-    auto *Pipe = Cast<AFGBuildablePipeline>(mInteractObject);
-    if (auto *Remote = Player && Pipe && !Digits.IsEmpty() ? Player->GetRemoteCallObjectOfClass<UHyperpipesRemoteCallObject>() : nullptr)
-        Remote->Server_SetLimit(Pipe, FCString::Atof(*Digits));
+    auto *Remote = Player ? Player->GetRemoteCallObjectOfClass<UHyperpipesRemoteCallObject>() : nullptr;
+    if (auto *Valve = Remote ? Cast<AFGBuildablePipelinePump>(mInteractObject) : nullptr)
+        Remote->Server_SetValve(Valve, PerMinute >= 0.f ? PerMinute : FMath::RoundToFloat(ValveLimit(ValveRecord(Valve)) * 60.f), Number(ThresholdField));
+    else if (auto *Pipe = Remote && PerMinute >= 0.f ? Cast<AFGBuildablePipeline>(mInteractObject) : nullptr)
+        Remote->Server_SetLimit(Pipe, PerMinute);
     return Close();
 }
 
@@ -1217,4 +1407,5 @@ void UHyperpipesFlowWidget::ReleaseSlateResources(bool bReleaseChildren)
     Super::ReleaseSlateResources(bReleaseChildren);
     ContentRoot.Reset();
     Field.Reset();
+    ThresholdField.Reset();
 }

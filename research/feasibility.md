@@ -178,3 +178,43 @@ Final check, the mod's own volumes, Hyperspawner spawner at unlimited into a sin
 
 A Mk.6 run of 8 pieces plus a pump now holds about 3,300 m³ against 7,800 before: fed at 600 m³/min it fills in about 5½
 minutes instead of 13. A shorter run, or one fed by several machines, fills proportionally faster.
+
+## Hyper Valve and Overflow Valve (2026-12-12)
+
+Both are children of the game's valve (`Build_Valve`, an `AFGBuildablePipelinePump` with no head lift), so the pump fix
+above applies to them. Rigs: `~/scratch/hyperpipes-test/fluidtest` (Hyperspawner fluid spawners and sinks) run with
+`-Valves`, set through the mod's `AHyperpipesSubsystem::SetValve`. Log: [mod-valves-2026-12-12.log](mod-valves-2026-12-12.log).
+
+- **The game caps a valve at 600 m³/min itself.** `SetUserFlowLimit` clamps to 10 m³/s, and the valve's own tick clamps
+  `mUserFlowLimit` again before our after-hook runs. The mod keeps each valve's limit in its own save record and puts the
+  game's copy back after each tick. A valve set to 0 is still shut by the game's code (a box `FlowLimit` of 0 alone means
+  unlimited to the simulation).
+- **Hyper Valve, Mk.6 pipes, spawner unlimited:** unset 60,000; set 15,000 → 15,000; set 0 → 0. Mk.1 set 600 → 600.
+- **Factory ticks run in parallel** (`TickFactoryActors` uses `ParallelFor`). Adding to a shared `TMap` from a pump's tick
+  crashed the server on its first tick; entries are now added at `BeginPlay` and ticks only change their own.
+
+The Overflow Valve opens while what feeds it is fuller than its threshold and closes while it is less full.
+
+- **It watches the junction, not the pipe in front of it.** On a T's side branch the pipe before the valve is a dead end,
+  about 93% full while the main line flows freely. The T's own box is about 50% full then and 100 to 140% once the main line
+  backs up. The valve walks back along its input pipes to the first thing that isn't a pipe.
+- **On/off at a 90% threshold flapped.** The T's 75 m³ box drains in a tick or two at 60,000, so the valve shut, refilled
+  and opened again, passing a few percent of what it should. An integral controller (opening changes by rate × error per
+  second) at 1/s still swung the T between 20% and 140%, because the 1,600 m³ of pipe between T and valve delays it. At
+  0.25/s it settles.
+
+Final run, Mk.6, threshold 100% unless shown, 30 s averages after about 4 minutes. The Hyperspawner sink itself takes
+about 75 to 80% of its set rate when its line is backed up (seen with no overflow too), so "main" is compared with that.
+
+| Spawner | Main sink set | Valve limit | Main got | Overflow got |
+| --- | --- | --- | --- | --- |
+| 30,000 | 40,000 | 60,000 | 29,000 to 32,000 | about 10 |
+| 50,000 | 20,000 | 60,000 | 15,700 | 24,800 |
+| 60,000 | 10,000 | 20,000 | 7,200 | 19,900 |
+| 50,000, threshold 50% | 20,000 | 60,000 | 8,000 | 41,500 |
+| 58,000 | unlimited | 60,000 | 54,000 to 58,000 | 800 to 2,000 |
+
+- The main line keeps its rate while the overflow takes the rest. At 50,000 in, it took 25,000 of the 30,000 spare: holding
+  the T at 100% leaves the spawner a little less pressure to push against.
+- A lower threshold sends more to the overflow, starving the main line at 50%.
+- A main line running at 97% of its pipe's limit leaks 1 to 3% into the overflow: the T is nearly full then.

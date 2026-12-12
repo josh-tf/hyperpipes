@@ -139,6 +139,23 @@ struct FHyperpipesRecord
     bool operator==(const FHyperpipesRecord &Other) const { return Pipe == Other.Pipe && Limit == Other.Limit; }
 };
 
+/** A Hyper Valve's limit and, for an Overflow Valve, the fill of what feeds it at which it opens. The game's own copy of a
+ *  valve's limit is capped at 600 m³/min by the valve itself every tick, so the mod keeps its own. */
+USTRUCT()
+struct FHyperpipesValveRecord
+{
+    GENERATED_BODY()
+    UPROPERTY(SaveGame)
+    TObjectPtr<class AFGBuildablePipelinePump> Valve;
+    /** m³/s; below 0, none set (the full 60,000 m³/min). */
+    UPROPERTY(SaveGame)
+    float Limit = -1.f;
+    /** 0 to 1; below 0, the default. */
+    UPROPERTY(SaveGame)
+    float Threshold = -1.f;
+    bool operator==(const FHyperpipesValveRecord &Other) const { return Valve == Other.Valve && Limit == Other.Limit && Threshold == Other.Threshold; }
+};
+
 /** Each Flux pipe's limit, kept in the save and sent to clients (the game neither saves nor replicates a pipe's limit). */
 UCLASS()
 class HYPERPIPES_API AHyperpipesSubsystem : public AModSubsystem, public IFGSaveInterface
@@ -159,6 +176,12 @@ class HYPERPIPES_API AHyperpipesSubsystem : public AModSubsystem, public IFGSave
     void SetRunLimit(class AFGBuildablePipeline *Pipe, float PerMinute);
     /** Server: the pieces a pipe was split or merged into keep its limit. */
     void Inherit(const class AFGBuildablePipeline *From, class AFGBuildablePipeline *To);
+    /** A Hyper Valve's record, if it has been set. */
+    const FHyperpipesValveRecord *FindValve(const class AFGBuildablePipelinePump *Valve) const;
+    /** Server: a Hyper Valve's limit (m³/min, 0 closes it) and, for an Overflow Valve, the percent full at which it opens
+     *  (below 0 keeps it). A UFUNCTION so tests and other mods can call it. */
+    UFUNCTION(BlueprintCallable, Category = "Hyperpipes")
+    void SetValve(class AFGBuildablePipelinePump *Valve, float PerMinute, float ThresholdPercent);
 
   private:
     UFUNCTION()
@@ -186,6 +209,11 @@ class HYPERPIPES_API AHyperpipesSubsystem : public AModSubsystem, public IFGSave
     /** Limit a new Flux run starts at: the last one anyone typed in (m³/s). A pipe built onto a run takes the run's. */
     UPROPERTY(SaveGame)
     float FluxLimit = 0.f;
+    UPROPERTY(SaveGame)
+    TArray<FHyperpipesValveRecord> Valves;
+    // ponytail: as Shown, the first 2,048 go to clients; past that the window shows the defaults. Fluid moves on the server.
+    UPROPERTY(Replicated)
+    TArray<FHyperpipesValveRecord> ValvesShown;
 };
 
 /** Carries a client's typed Flux limit to the server. */
@@ -197,13 +225,15 @@ class HYPERPIPES_API UHyperpipesRemoteCallObject : public UFGRemoteCallObject
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty> &OutLifetimeProps) const override;
     UFUNCTION(Server, Reliable)
     void Server_SetLimit(class AFGBuildablePipeline *Pipe, float PerMinute);
+    UFUNCTION(Server, Reliable)
+    void Server_SetValve(class AFGBuildablePipelinePump *Valve, float PerMinute, float ThresholdPercent);
 
   private:
     UPROPERTY(Replicated)
     bool mForceNetField_UHyperpipesRemoteCallObject = false;
 };
 
-/** The Flux flow window (Hyperbelt's speed window, in Slate). mInteractObject is the pipe. */
+/** The flow window (Hyperbelt's speed window, in Slate). mInteractObject is a Flux pipe or a Hyper Valve. */
 UCLASS()
 class HYPERPIPES_API UHyperpipesFlowWidget : public UFGInteractWidget
 {
@@ -221,6 +251,6 @@ class HYPERPIPES_API UHyperpipesFlowWidget : public UFGInteractWidget
     FReply Apply();
     FReply Close();
     TSharedPtr<class SBox> ContentRoot;
-    TSharedPtr<class SEditableTextBox> Field;
+    TSharedPtr<class SEditableTextBox> Field, ThresholdField;
     bool bClosing = false;
 };

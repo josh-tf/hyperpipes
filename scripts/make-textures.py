@@ -175,6 +175,19 @@ def main(out=out):
     stripes[30:110, 1240:1440] = stripes[720:790, 850:1050] = True  # the long band (890:1090) wraps the end fins: left as the game has it
     diamond = pump_diamond(albedo.shape[:2])
     accent(albedo, reflection, np.maximum(dark & edges, soften(diamond)), out / "T_Hyperpump", solid=dark & (rings | stripes) & ~edges & ~diamond, glow=False)
+    # The valve (both of ours): its red handwheel and yellow hazard stripes in the accent colour, the only strong colours
+    # in its texture; the stripes' black stays. Its glow is all in the added light bands.
+    albedo, reflection = vanilla("TX_PipeValve_01_BC"), vanilla("TX_SM_PipeValve_01_MREO")
+    coloured = albedo[..., 0] - albedo[..., 2] > 50
+    accent(albedo, reflection, np.zeros(coloured.shape), out / "T_Hypervalve", solid=coloured)
+    # Its gauge, for the icon render only: the game draws the dial in its shader from this channel mask (R the pale face,
+    # G the needle), which Blender can't.
+    dial = vanilla("TX_ValveGauge_01") / 255
+    face = 130 + 100 * dial[..., :1] * np.ones(3)
+    needle = (dial[..., 1:2] > 0.1) * 1.0
+    face = face * (1 - needle) + np.array((200, 40, 30)) * needle
+    Image.fromarray(face.astype(np.uint8), "RGB").save(out / "GaugePreview_BC.png")
+    Image.new("RGB", (4, 4), (0, 120, 0)).save(out / "GaugePreview_Refl.png")
     # The added lights on the junction and pump (scripts/make-lights.py): U 0..0.25 glows in the accent colour,
     # 0.25..0.5 is the dark metal bezel. For the game's factory material: albedo (alpha 255 = unpainted), and
     # reflection R metallic, G roughness, B glow.

@@ -26,7 +26,8 @@ def blueprint(name, parent_class):
 
 PARTS = [("HyperpipeMk%d" % tier, "PipelineMk2/Build_PipelineMK2") for tier in TIERS] + [
     ("Hyperjunction", "PipeJunction/Build_PipelineJunction_Cross"), ("HyperjunctionT", "PipeJunction/Build_PipelineJunction_T"),
-    ("Hyperpump", "PipePumpMk2/Build_PipelinePumpMK2"), ("Hyperbuffer", "StorageTank/Build_PipeStorageTank"),
+    ("Hyperpump", "PipePumpMk2/Build_PipelinePumpMK2"), ("Hypervalve", "PipeValve/Build_Valve"), ("HypervalveOverflow", "PipeValve/Build_Valve"),
+    ("Hyperbuffer", "StorageTank/Build_PipeStorageTank"),
     ("HyperbufferIndustrial", "IndustrialFluidContainer/Build_IndustrialTank")]
 for name, parent in PARTS:
     blueprint("Build_" + name, unreal.EditorAssetLibrary.load_blueprint_class(base + parent))
@@ -49,6 +50,19 @@ for tier in TIERS:
         tasks.append(task)
 tools.import_asset_tasks(tasks)
 L = unreal.MaterialEditingLibrary
+
+
+def set_parent(material, parent):
+    """Parents the instance, then sets every parameter on it at the value it inherits, as the game's own instances do:
+    the build gun's materialise effect copies only an instance's own parameters, so an inherited normal map fell back
+    to the master's default and the part showed black and white streaks while it materialised."""
+    L.set_material_instance_parent(material, parent)
+    for name in L.get_texture_parameter_names(parent):
+        L.set_material_instance_texture_parameter_value(material, name, L.get_material_instance_texture_parameter_value(material, name))
+    for name in L.get_scalar_parameter_names(parent):
+        L.set_material_instance_scalar_parameter_value(material, name, L.get_material_instance_scalar_parameter_value(material, name))
+    for name in L.get_vector_parameter_names(parent):
+        L.set_material_instance_vector_parameter_value(material, name, L.get_material_instance_vector_parameter_value(material, name))
 pipe_material = unreal.EditorAssetLibrary.load_asset(base + "Pipeline/Material/MI_PipeMK2")
 if pipe_material is None:
     raise RuntimeError("Missing the game's MI_PipeMK2")
@@ -62,7 +76,7 @@ for tier in TIERS:
     unreal.EditorAssetLibrary.save_loaded_asset(reflection)
     material = tools.create_asset("MI_HyperpipeMk%d" % tier, "/Hyperpipes", unreal.MaterialInstanceConstant,
                                   unreal.MaterialInstanceConstantFactoryNew())
-    L.set_material_instance_parent(material, pipe_material)
+    set_parent(material, pipe_material)
     L.set_material_instance_texture_parameter_value(material, "Albedo", colour)
     L.set_material_instance_texture_parameter_value(material, "Roghness", reflection)  # sic, the game's name
     L.update_material_instance(material)
@@ -117,7 +131,7 @@ def material_instance(name, parent_path, textures, vectors, scalars={}):
     if parent is None:
         raise RuntimeError("Missing the game's " + parent_path)
     material = tools.create_asset(name, "/Hyperpipes", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
-    L.set_material_instance_parent(material, parent)
+    set_parent(material, parent)
     # The setters' return values are unreliable (False for parameters that exist), so each value is read back instead.
     for parameter, texture in textures.items():
         L.set_material_instance_texture_parameter_value(material, parameter, load(texture))
@@ -141,8 +155,9 @@ def material_instance(name, parent_path, textures, vectors, scalars={}):
     return material
 
 
-LIGHT_MESHES = ("SM_HyperjunctionLights", "SM_HyperjunctionTLights", "SM_HyperpumpLights", "SM_HyperbufferLights", "SM_HyperbufferIndustrialLights")
-TEXTURES = ["T_Hyperjunction_BC", "T_Hyperjunction_Refl", "T_HyperjunctionT_BC", "T_HyperjunctionT_Refl", "T_HyperjunctionT_AOMasks", "T_Hyperpump_BC", "T_Hyperpump_Refl", "T_Hyperlights_BC",
+LIGHT_MESHES = ("SM_HyperjunctionLights", "SM_HyperjunctionTLights", "SM_HyperpumpLights", "SM_HypervalveLights", "SM_HypervalveOverflowLights",
+                "SM_HyperbufferLights", "SM_HyperbufferIndustrialLights")
+TEXTURES = ["T_Hyperjunction_BC", "T_Hyperjunction_Refl", "T_HyperjunctionT_BC", "T_HyperjunctionT_Refl", "T_HyperjunctionT_AOMasks", "T_Hyperpump_BC", "T_Hyperpump_Refl", "T_Hypervalve_BC", "T_Hypervalve_Refl", "T_Hyperlights_BC",
             "T_Hyperlights_Refl", "T_Hyperlights_AOMasks", "T_Hyperlights_N"]
 tools.import_asset_tasks([import_task(name + ".obj", mesh_options, unreal.FbxFactory()) for name in LIGHT_MESHES]
                          + [import_task(name + ".png") for name in TEXTURES])
@@ -156,7 +171,6 @@ for name in TEXTURES:
         texture.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP)
     if name.startswith("T_Hyperlights"):
         texture.set_editor_property("filter", unreal.TextureFilter.TF_NEAREST)  # 16 px bands: keep their edges hard
-    texture.set_editor_property("never_stream", True)  # else the first one placed shows blurry low mips for a moment
     unreal.EditorAssetLibrary.save_loaded_asset(texture)
 material_instance("MI_Hyperjunction", "PipeJunction/Material/MI_PipeJunction",
                   {"Albedo": "T_Hyperjunction_BC", "ReflectionMap": "T_Hyperjunction_Refl"}, {"Emissive Color": ACCENT_GLOW}, GLOW_STRENGTH)
@@ -164,13 +178,16 @@ material_instance("MI_HyperjunctionT", "PipeJunction/Material/MI_PipeJunction_T"
                   {"Albedo": "T_HyperjunctionT_BC", "ReflectionMap": "T_HyperjunctionT_Refl", "AOMasks": "T_HyperjunctionT_AOMasks"}, {"Emissive Color": ACCENT_GLOW}, GLOW_STRENGTH)
 material_instance("MI_Hyperpump", "PipePumpMk2/Material/MI_Pump_MK2",
                   {"Albedo": "T_Hyperpump_BC", "Relf": "T_Hyperpump_Refl"}, {"LiquidColor": ACCENT_GLOW})
+material_instance("MI_Hypervalve", "PipeValve/Material/MI_PipeValve_01",
+                  {"Albedo": "T_Hypervalve_BC", "ReflectionMap": "T_Hypervalve_Refl"}, {"Emissive Color": ACCENT_GLOW}, GLOW_STRENGTH)
 lights = material_instance("MI_Hyperlights", "PipeJunction/Material/MI_PipeJunction",
                            {"Albedo": "T_Hyperlights_BC", "ReflectionMap": "T_Hyperlights_Refl", "AOMasks": "T_Hyperlights_AOMasks",
                             "Normal": "T_Hyperlights_N"}, {"Emissive Color": ACCENT_GLOW}, GLOW_STRENGTH)
 for name, low, high in (("SM_HyperjunctionLights", 120, 140), ("SM_HyperjunctionTLights", 120, 140), ("SM_HyperpumpLights", 240, 260),
+                        ("SM_HypervalveLights", 105, 115), ("SM_HypervalveOverflowLights", 105, 115),
                         ("SM_HyperbufferLights", 200, 220), ("SM_HyperbufferIndustrialLights", 575, 595)):
     mesh = load(name)
-    extent = mesh.get_bounds().box_extent  # half the bands' span along X: junction 129 cm, pump 250 cm, buffers 210 and 584 cm
+    extent = mesh.get_bounds().box_extent  # half the bands' span along X: junction 129 cm, pump 250 cm, valves 110 cm, buffers 210 and 584 cm
     if not low < extent.x < high:
         raise RuntimeError("%s was imported with the wrong size or axes: %s" % (name, extent))
     if len(mesh.static_materials) != 1:
@@ -181,7 +198,7 @@ for name, low, high in (("SM_HyperjunctionLights", 120, 140), ("SM_Hyperjunction
 
 # Build menu, research and MAM icons, rendered by scripts/make-icons.py into assets/icons (committed: the build box
 # renders them with Blender, which the build does not need). Hyperpipes.cpp loads them by name.
-ICONS = ["HyperpipeMk%d" % tier for tier in TIERS] + ["Hyperjunction", "HyperjunctionT", "Hyperpump", "Hyperbuffer", "HyperbufferIndustrial", "HyperpipesResearch",
+ICONS = ["HyperpipeMk%d" % tier for tier in TIERS] + ["Hyperjunction", "HyperjunctionT", "Hyperpump", "Hypervalve", "HypervalveOverflow", "Hyperbuffer", "HyperbufferIndustrial", "HyperpipesResearch",
          "HyperCategory"]  # the shared Hyper build menu tab
 icon_dir = Path(__file__).resolve().parents[1] / "assets" / "icons"
 icon_tasks = []
@@ -237,4 +254,10 @@ if not unreal.EditorAssetLibrary.save_loaded_asset(tree):
     raise RuntimeError("Could not save the research tree")
 if len(unreal.FGResearchTree.get_nodes(tree.generated_class())) != len(TIERS):
     raise RuntimeError("The research tree lost its nodes")
+# World textures load whole: streamed ones show dark, blurry low mips for a moment where a building is first placed.
+for path in unreal.EditorAssetLibrary.list_assets("/Hyperpipes", recursive=True):
+    texture = unreal.EditorAssetLibrary.load_asset(path)
+    if isinstance(texture, unreal.Texture2D) and texture.get_editor_property("lod_group") != unreal.TextureGroup.TEXTUREGROUP_UI:
+        texture.set_editor_property("never_stream", True)
+        unreal.EditorAssetLibrary.save_loaded_asset(texture)
 unreal.log("Hyperpipes: classes and research tree created")

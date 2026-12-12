@@ -1,8 +1,8 @@
 # Models and textures
 
-Each Hyperpipe tier is the game's Mk.2 pipe with its own textures. The Hyperjunction and Hyperpump are the game's cross
-junction, T junction and Mk.2 pump with white accents in their textures, plus glowing light bands and a diamond mark on top, built
-as a separate mesh (`scripts/make-lights.py`) that the mod attaches to the game's own mesh at runtime. The game's meshes
+Each Hyperpipe tier is the game's Mk.2 pipe with its own textures. The Hyperjunction, Hyperpump and valves are the game's cross
+junction, T junction, Mk.2 pump and valve with white accents in their textures, plus glowing light bands and a diamond mark on the pump, built
+as a separate mesh (`scripts/make-lights.py`) that the mod attaches to the game's own mesh at runtime. The two valves share one texture; the Overflow Valve has a third light band, round its body. The game's meshes
 are never re-imported: they carry eight UV sets, and the pump's material animates its pistons through them. The game's files are not in this repo: export them once into
 `vanilla/` (git-ignored) before building.
 
@@ -15,6 +15,7 @@ are never re-imported: they carry eight UV sets, and the pump's material animate
    - `FactoryGame/Buildable/Factory/PipeJunction/Mesh/SM_Pipe_Junction_Cross_01`
    - `FactoryGame/Buildable/Factory/PipeJunction/Mesh/SM_PipeJunction_T_01`
    - `FactoryGame/Buildable/Factory/PipePumpMk2/Mesh/SM_PipePumpMk2_01`
+   - `FactoryGame/Buildable/Factory/PipeValve/Mesh/SM_PipeValve_01` (the Hyper Valve and Overflow Valve)
    - `FactoryGame/Buildable/Factory/FluidContainer/Mesh/SM_FluidContainer_01` and
      `FactoryGame/Buildable/Factory/IndustrialFluidContainer/Mesh/SM_IndustrialFluidContainer` (the buffers: light rings only)
 4. Export these textures into `vanilla/textures/`:
@@ -23,7 +24,9 @@ are never re-imported: they carry eight UV sets, and the pump's material animate
    - `PipeJunction/Texture/TX_PipeJunction_T_BC`, `TX_PipeJunction_T_Refl`, `TX_PipeJunction_T_N`, `TX_PipeJunction_T_AOMask`,
      and the material `PipeJunction/Material/MI_PipeJunction_T` (Save Properties, for its parameter names)
    - `PipePumpMk2/Textures/TX_PipePumpMk2_BC`, `TX_PipePumpMk2_N`, `TX_PipePumpMk2_Refl`
-   - The build menu icons of the Mk.2 pipe, cross junction and Mk.2 pump (each part's `UI` folder, the 256 or 512 px
+   - Everything in `PipeValve/Textures`, and the materials `PipeValve/Material/MI_PipeValve_01` and `MI_ValveWindow`
+     (Save Properties, for their parameter names)
+   - The build menu icons of the Mk.2 pipe, cross junction, Mk.2 pump and valve (each part's `UI` folder, the 256 or 512 px
      one), to frame our icons against.
 
 All paths are under `FactoryGame/Content/FactoryGame/Buildable/Factory/` in FModel.

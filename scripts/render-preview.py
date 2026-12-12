@@ -122,12 +122,15 @@ def material(name, albedo, reflection, painted_below=0.3, paint_mask=None):
 
 pipe, junction, pump = load("SM_Pipe.glb"), load("SM_Pipe_Junction_Cross_01.glb"), load("SM_PipePumpMk2_01.glb")
 hyper_junction, hyper_pump, hyper_t = load_obj("SM_Hyperjunction"), load_obj("SM_Hyperpump"), load_obj("SM_HyperjunctionT")
+hyper_valve, hyper_overflow = load_obj("SM_Hypervalve"), load_obj("SM_HypervalveOverflow")
 lights = material("lights", str(derived / "T_Hyperlights_BC.png"), str(derived / "T_Hyperlights_Refl.png"))
 tier = [material("Mk.%d" % t, str(derived / ("T_Hyperpipe_BC_Mk%d.png" % t)), str(derived / ("T_Hyperpipe_Refl_Mk%d.png" % t))) for t in range(1, 8)]
 hyperjunction = [material("hyperjunction", str(derived / "T_Hyperjunction_BC.png"), str(derived / "T_Hyperjunction_Refl.png")), lights]
 hyperjunction_t = [material("hyperjunctionT", str(derived / "T_HyperjunctionT_BC.png"), str(derived / "T_HyperjunctionT_Refl.png"),
                             paint_mask=str(derived / "T_HyperjunctionT_AOMasks.png")), lights]
 hyperpump = [material("hyperpump", str(derived / "T_Hyperpump_BC.png"), str(derived / "T_Hyperpump_Refl.png"), 0.5), glow("hyperliquid", ACCENT), lights]
+hypervalve = [material("hypervalve", str(derived / "T_Hypervalve_BC.png"), str(derived / "T_Hypervalve_Refl.png"), 0.5),
+              material("gauge", str(derived / "GaugePreview_BC.png"), str(derived / "GaugePreview_Refl.png")), lights]
 game_pump = [material("pump", find("TX_PipePumpMk2_BC.png"), find("TX_PipePumpMk2_Refl.png"), 0.5), glow("liquid", LIQUID)]
 game_junction = [material("junction", find("TX_PipeJunction_01_Albedo.png"), find("TX_PipeJunction_01_Reflection.png"))]
 cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
@@ -201,8 +204,10 @@ if "--media" in sys.argv or "--icons" in sys.argv:
         subjects["HyperpipesResearch"] = ([place(pipe, [tier[t]], x - 1.5, (1 - i) * 1.6) for i, t in enumerate((0, 5, 6)) for x in range(4)], 600, 600)
         subjects["Hyperjunction"], subjects["Hyperpump"] = subjects.pop("junction"), subjects.pop("pump")
         subjects["HyperjunctionT"] = ([place(hyper_t, hyperjunction_t, 0, 0)], 600, 600)
+        subjects["Hypervalve"] = ([place(hyper_valve, hypervalve, 0, 0)], 600, 600)
+        subjects["HypervalveOverflow"] = ([place(hyper_overflow, hypervalve, 0, 0)], 600, 600)
         view = (-0.8, -1, 0.4)
-    for o in (pipe, junction, pump, hyper_junction, hyper_pump, hyper_t):
+    for o in (pipe, junction, pump, hyper_junction, hyper_pump, hyper_t, hyper_valve, hyper_overflow):
         bpy.data.objects.remove(o)
     Path(out).mkdir(parents=True, exist_ok=True)
     for name, (objects, w, h) in subjects.items():
@@ -221,7 +226,7 @@ if "--media" in sys.argv or "--icons" in sys.argv:
         bpy.ops.render.render(write_still=True)
     print("Media renders written to", out)
 elif "--angles" not in sys.argv:
-    for o in (pipe, junction, pump, hyper_junction, hyper_pump, hyper_t):
+    for o in (pipe, junction, pump, hyper_junction, hyper_pump, hyper_t, hyper_valve, hyper_overflow):
         bpy.data.objects.remove(o)
     s.render.filepath = out
     bpy.ops.render.render(write_still=True)
@@ -234,12 +239,14 @@ else:
         "junction": [place(hyper_junction, hyperjunction, 0, 0)],
         "junction-t": [place(hyper_t, hyperjunction_t, 0, 0)],
         "pump": [place(hyper_pump, hyperpump, 0, 0)],
+        "valve": [place(hyper_valve, hypervalve, 0, 0)],
+        "valve-overflow": [place(hyper_overflow, hypervalve, 0, 0)],
         # The game's beside ours: vanilla at -Y (left in the end view, nearer in the others), ours at +Y.
         "junction-vs": [place(junction, game_junction, 0, -1.9), place(hyper_junction, hyperjunction, 0, 1.9)],
         "pump-vs": [place(pump, game_pump, 0, -2.4), place(hyper_pump, hyperpump, 0, 2.4)],
     }
     compare_views = {"end": (1, 0, 0.25), "high": (0.45, -1, 0.9), "top": (0.001, -0.001, 1), "low": (-0.5, -1, 0.35)}
-    for o in (pipe, junction, pump, hyper_junction, hyper_pump, hyper_t):
+    for o in (pipe, junction, pump, hyper_junction, hyper_pump, hyper_t, hyper_valve, hyper_overflow):
         bpy.data.objects.remove(o)
     views = {"front": (0, -1, 0.2), "back": (0, 1, 0.2), "left": (-1, 0, 0.2), "right": (1, 0, 0.2), "top": (0.001, -0.001, 1),
              "three-quarter": (-1, -1, 0.7)}

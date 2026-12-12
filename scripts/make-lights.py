@@ -101,6 +101,20 @@ def pump_lights(faces, mesh):
     disc_ring(faces, ident, 278.6 + 0.4, 96, 100, 1)
 
 
+def valve_lights(faces, mesh):
+    # One band round each end, just behind its face: the clear wall is radius 80.2 at the inlet and up to 93.9 at the
+    # outlet. The clamps and gauge arms stand out further and pass through.
+    ident = lambda x, y, z: (x, y, z)
+    band(faces, ident, -65, -53, 81, proud=1.5)
+    band(faces, ident, 142, 154, 95, proud=1.5)
+
+
+def overflow_valve_lights(faces, mesh):
+    # The valve's, plus one round the body (radius 91.8, the only stretch clear all the way round), to tell them apart.
+    valve_lights(faces, mesh)
+    band(faces, lambda x, y, z: (x, y, z), 28, 42, 92.5, proud=1.5)
+
+
 def buffer_lights(faces, mesh):
     # One band round the tank's plain wall (radius 207 at z 400-420, where nothing else stands out). It stands on Z.
     upright = lambda x, y, z: (y, z, x)
@@ -178,6 +192,13 @@ if __name__ == "__main__":
     print("Hyperpump: %d game triangles, %d light faces" % write_obj(
         out / "SM_Hyperpump.obj", "SM_PipePumpMk2_01", [("Vanilla", read_glb(pump, 0)), ("Glass", read_glb(pump, 1))], lights))
     write_obj(out / "SM_HyperpumpLights.obj", "SM_PipePumpMk2_01", [], lights)
+    valve = find("SM_PipeValve_01")
+    parts = [("Vanilla", read_glb(valve, 0)), ("Glass", read_glb(valve, 1))]
+    for name, add in (("Hypervalve", valve_lights), ("HypervalveOverflow", overflow_valve_lights)):
+        lights = []
+        add(lights, parts[0][1])
+        print("%s: %d game triangles, %d light faces" % ((name,) + write_obj(out / ("SM_%s.obj" % name), "SM_PipeValve_01", parts, lights)))
+        write_obj(out / ("SM_%sLights.obj" % name), "SM_PipeValve_01", [], lights)
     lights = []
     tank = find("SM_FluidContainer_01")
     parts = [("Vanilla", read_glb(tank, i)) for i in range(3)]
