@@ -371,7 +371,8 @@ void CopyParentOverrides(UMaterialInterface *Material)
 {
     auto *Ours = Cast<UMaterialInstance>(Material);
     const auto *Parent = Ours ? Cast<UMaterialInstance>(Ours->Parent.Get()) : nullptr;
-    if (!Parent)
+    // The pipes' parent is our own (MI_HyperpipeBase): they set what the effect needs, and it knows its own spline offsets.
+    if (!Parent || Parent->GetPathName().StartsWith(TEXT("/Hyperpipes/")))
         return;
     AddMissing(Ours->ScalarParameterValues, Parent->ScalarParameterValues);
     AddMissing(Ours->VectorParameterValues, Parent->VectorParameterValues);
@@ -395,6 +396,26 @@ void GiveBuildEffect(UClass *Buildable)
         Blueprint->UpdateCustomPropertyListForPostConstruction();
 }
 
+UFGBuildEffectMaterialSwapAssetData *SwapOf(UMaterialInterface *Material)
+{
+    UFGBuildEffectMaterialSwapAssetData *Swap = nullptr;
+    for (UMaterialInterface *Up = Material; Up && !Swap; Up = Cast<UMaterialInstance>(Up) ? Cast<UMaterialInstance>(Up)->Parent.Get() : nullptr)
+        Swap = Up->GetAssetUserData<UFGBuildEffectMaterialSwapAssetData>();
+    return Swap;
+}
+
+// The pump's material calls its reflection texture "Relf", the valve's build effect "ReflectionMap". A name a material
+// doesn't have is ignored, so adding the second leaves the finished pump as it is.
+void RenameReflection(UMaterialInstance *Pump)
+{
+    if (const FTextureParameterValue *Found = Pump->TextureParameterValues.FindByPredicate([](const FTextureParameterValue &Value) { return Value.ParameterInfo.Name == TEXT("Relf"); }))
+    {
+        FTextureParameterValue Reflection = *Found;
+        Reflection.ParameterInfo.Name = TEXT("ReflectionMap");
+        Pump->TextureParameterValues.Add(Reflection);
+    }
+}
+
 // The build gun's materialise effect looks for swap data on the material itself; ours are new instances of the game's
 // pipe material, so each gets a copy of the nearest one up its parent chain (as Hyperbelt's materials do).
 void GiveMaterialsBuildEffects()
@@ -409,15 +430,19 @@ void GiveMaterialsBuildEffects()
         UMaterialInterface *Material = LoadObject<UMaterialInterface>(nullptr, *Path);
         if (!Material || Material->GetAssetUserData<UFGBuildEffectMaterialSwapAssetData>())
             continue;
-        UFGBuildEffectMaterialSwapAssetData *Swap = nullptr;
-        for (UMaterialInterface *Up = Material; Up && !Swap; Up = Cast<UMaterialInstance>(Up) ? Cast<UMaterialInstance>(Up)->Parent.Get() : nullptr)
-            Swap = Up->GetAssetUserData<UFGBuildEffectMaterialSwapAssetData>();
+        // The fittings all take the game's valve's: their own parents are other buildings' materials (scripts/make-assets.py,
+        // GLOWING), and the Mk.2 pump has none, so it materialised in the dark fallback material.
+        const bool bPipe = Path.Contains(TEXT("MI_HyperpipeMk"));
+        UFGBuildEffectMaterialSwapAssetData *Swap = SwapOf(bPipe ? Material : LoadObject<UMaterialInterface>(nullptr,
+            TEXT("/Game/FactoryGame/Buildable/Factory/PipeValve/Material/MI_PipeValve_01.MI_PipeValve_01")));
         if (!Swap)
         {
             UE_LOG(LogHyperpipes, Warning, TEXT("%s has no build effect to copy"), *Path);
             continue;
         }
         CopyParentOverrides(Material);
+        if (Path.Contains(TEXT("MI_Hyperpump")))
+            RenameReflection(CastChecked<UMaterialInstance>(Material));
         Material->AddToRoot();
         Material->AddAssetUserData(DuplicateObject(Swap, Material));
     }

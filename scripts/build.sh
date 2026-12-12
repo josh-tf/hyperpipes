@@ -22,7 +22,7 @@ if [[ -f "$root/$plugin/$plugin.uplugin" ]] && grep -q '"CanContainContent": tru
     mkdir -p "$dest/Content"
     "$engine/Engine/Binaries/Linux/UnrealEditor-Cmd" "$project" -run=pythonscript "-script=$root/scripts/make-assets.py" \
         -unattended -nosplash -nullrhi -DDC-ForceMemoryCache
-    for asset in {Build,Desc,Recipe}_{HyperpipeMk{1..7},Hyperjunction,HyperjunctionT,Hyperpump,Hypervalve,HypervalveOverflow,Hyperbuffer,HyperbufferIndustrial} Research_HyperpipeMk{1..7} ResearchTree_Hyperpipes {MI_HyperpipeMk,T_Hyperpipe_BC_Mk,T_Hyperpipe_Refl_Mk}{1..7} MI_Hyper{junction,junctionT,pump,valve,lights} SM_Hyper{junction,junctionT,pump,valve,valveOverflow,buffer,bufferIndustrial}Lights Icon_{HyperpipeMk{1..7},Hyperjunction,HyperjunctionT,Hyperpump,Hypervalve,HypervalveOverflow,Hyperbuffer,HyperbufferIndustrial,HyperpipesResearch,HyperCategory}; do
+    for asset in {Build,Desc,Recipe}_{HyperpipeMk{1..7},Hyperjunction,HyperjunctionT,Hyperpump,Hypervalve,HypervalveOverflow,Hyperbuffer,HyperbufferIndustrial} Research_HyperpipeMk{1..7} ResearchTree_Hyperpipes M_Hyperpipe MI_HyperpipeBase {MI_HyperpipeMk,T_Hyperpipe_BC_Mk,T_Hyperpipe_Refl_Mk}{1..7} MI_Hyper{junction,junctionT,pump,valve,lights} SM_Hyper{junction,junctionT,pump,valve,valveOverflow,buffer,bufferIndustrial}Lights Icon_{HyperpipeMk{1..7},Hyperjunction,HyperjunctionT,Hyperpump,Hypervalve,HypervalveOverflow,Hyperbuffer,HyperbufferIndustrial,HyperpipesResearch,HyperCategory}; do
         [[ -f "$dest/Content/$asset.uasset" ]] || { echo "Missing generated asset: $asset" >&2; exit 1; }
     done
 fi

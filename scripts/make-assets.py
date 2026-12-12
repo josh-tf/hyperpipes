@@ -36,8 +36,8 @@ for name, parent in PARTS:
 for tier in TIERS:
     blueprint("Research_HyperpipeMk%d" % tier, unreal.load_class(None, "/Script/Hyperpipes.HyperpipesSchematic"))
 
-# Tier looks: the game's Mk.2 pipe material with our colour and reflection textures (scripts/make-textures.py writes
-# them into assets/derived); its normal map comes from the parent.
+# Tier looks: the game's Mk.2 pipe material, plus a glow, with our colour and reflection textures
+# (scripts/make-textures.py writes them into assets/derived).
 from pathlib import Path
 
 derived = Path(__file__).resolve().parents[1] / "assets" / "derived"
@@ -50,9 +50,49 @@ for tier in TIERS:
         tasks.append(task)
 tools.import_asset_tasks(tasks)
 L = unreal.MaterialEditingLibrary
-pipe_material = unreal.EditorAssetLibrary.load_asset(base + "Pipeline/Material/MI_PipeMK2")
-if pipe_material is None:
-    raise RuntimeError("Missing the game's MI_PipeMK2")
+# The game's pipe material has no emissive input, so a glow needs our own copy of it: M_Hyperpipe is the game's master
+# with the tier colour, masked by the reflection texture's blue channel (unused by the game), wired to emissive.
+PIPE_GLOW = 6.0
+pipe_master = unreal.EditorAssetLibrary.duplicate_asset(base + "Pipeline/Material/MMU_Pipeline", "/Hyperpipes/M_Hyperpipe")
+if pipe_master is None:
+    raise RuntimeError("Could not copy the game's MMU_Pipeline")
+nodes = [node for node in unreal.ObjectIterator(unreal.MaterialExpression) if node.get_outermost() == pipe_master.get_outermost()]
+samples = {str(node.get_editor_property("parameter_name")): node for node in nodes if isinstance(node, unreal.MaterialExpressionTextureSampleParameter2D)}
+outputs = [node for node in nodes if isinstance(node, unreal.MaterialExpressionMakeMaterialAttributes)]
+if len(outputs) != 1 or not {"Albedo", "Roghness"} <= set(samples):
+    raise RuntimeError("MMU_Pipeline is not laid out as expected")
+masked = L.create_material_expression(pipe_master, unreal.MaterialExpressionMultiply)
+strength = L.create_material_expression(pipe_master, unreal.MaterialExpressionScalarParameter)
+strength.set_editor_property("parameter_name", "HyperGlow")
+strength.set_editor_property("default_value", PIPE_GLOW)
+glow = L.create_material_expression(pipe_master, unreal.MaterialExpressionMultiply)
+for source, output, target, pin in ((samples["Albedo"], "RGB", masked, "A"), (samples["Roghness"], "B", masked, "B"),
+                                    (masked, "", glow, "A"), (strength, "", glow, "B"), (glow, "", outputs[0], "EmissiveColor")):
+    if not L.connect_material_expressions(source, output, target, pin):
+        raise RuntimeError("Could not wire the pipe glow: %s to %s" % (source.get_name(), pin))
+L.recompile_material(pipe_master)
+if not unreal.EditorAssetLibrary.save_loaded_asset(pipe_master):
+    raise RuntimeError("Could not save M_Hyperpipe")
+# The game's MI_PipelineBase on that copy: where the spline data sits in each instance. Values from the shipped game
+# (FModel), because the modding project's copy is older and its offsets stop pipes bending.
+pipe_material = tools.create_asset("MI_HyperpipeBase", "/Hyperpipes", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+L.set_material_instance_parent(pipe_material, pipe_master)
+for name, value in {"Length": 400, "StartPosId": 0, "StartTangentID": 3, "EndPosID": 6, "EndTangent": 9, "InstanceScaleID": 15, "DefaultOffset": 20}.items():
+    L.set_material_instance_scalar_parameter_value(pipe_material, name, value)
+    if L.get_material_instance_scalar_parameter_value(pipe_material, name) != value:
+        raise RuntimeError("MI_HyperpipeBase did not take " + name)
+L.set_material_instance_vector_parameter_value(pipe_material, "SplineDir", unreal.LinearColor(1, 0, 0, 1))
+L.set_material_instance_vector_parameter_value(pipe_material, "UpVector", unreal.LinearColor(0, 0, 1, 1))
+for switch in ("bUsePerInstanceCustomDataForUpVector", "bUsePrimitiveCustomData"):
+    L.set_material_instance_static_switch_parameter_value(pipe_material, switch, True)
+    if not L.get_material_instance_static_switch_parameter_value(pipe_material, switch):
+        raise RuntimeError("MI_HyperpipeBase did not take " + switch)
+L.update_material_instance(pipe_material)
+if not unreal.EditorAssetLibrary.save_loaded_asset(pipe_material):
+    raise RuntimeError("Could not save MI_HyperpipeBase")
+pipe_normal = unreal.EditorAssetLibrary.load_asset(base + "Pipeline/Textures/TX_PipeMK2_01_Normal")
+if pipe_normal is None:
+    raise RuntimeError("Missing the game's TX_PipeMK2_01_Normal")
 for tier in TIERS:
     colour = unreal.EditorAssetLibrary.load_asset("/Hyperpipes/T_Hyperpipe_BC_Mk%d" % tier)
     reflection = unreal.EditorAssetLibrary.load_asset("/Hyperpipes/T_Hyperpipe_Refl_Mk%d" % tier)
@@ -66,6 +106,8 @@ for tier in TIERS:
     L.set_material_instance_parent(material, pipe_material)
     L.set_material_instance_texture_parameter_value(material, "Albedo", colour)
     L.set_material_instance_texture_parameter_value(material, "Roghness", reflection)  # sic, the game's name
+    L.set_material_instance_texture_parameter_value(material, "Normal", pipe_normal)
+    L.set_material_instance_scalar_parameter_value(material, "MaskOffset", -0.351)  # as on the game's MI_PipeMK2
     L.update_material_instance(material)
     if not unreal.EditorAssetLibrary.save_loaded_asset(material):
         raise RuntimeError("Could not save MI_HyperpipeMk%d" % tier)
@@ -81,8 +123,14 @@ for tier in TIERS:
 # through them), so they are not re-imported. Hyperpipes.cpp gives them these materials, child instances of the game's
 # own with our textures (scripts/make-textures.py), and attaches our light bands (scripts/make-lights.py) to each.
 ACCENT_GLOW = unreal.LinearColor(1.25, 1.3, 1.5, 1.0)  # the accent white, a little past 1 so it blooms softly (violet washed out above 1)
-# The game's junction material multiplies that by "Emissive Strenght" (3 in vanilla): at 3 the white read as paint by day.
-GLOW_STRENGTH = {"Emissive Strenght": 12.0}
+# Multiplied by "Emissive Strenght" (2 to 3 in vanilla): about as bright as the white Flux pipe (PIPE_GLOW).
+GLOW_STRENGTH = {"Emissive Strenght": 4.0}
+# The game's junction and valve materials have their glow switched off (UseEmissive), and a switch can't be changed here:
+# the modding project's master material is a stub. So ours are children of the game's materials that match them in every
+# other switch and do glow: the Mk.1 lift's (paint in the albedo's alpha, as the cross junction and the valve) and the
+# storage shelf's (paint in the AOMasks, as the T). The light bands use the Dimensional Depot's.
+GLOWING = {"legacy": "ConveyorLiftMk1/Material/MI_ConveyorLift", "masks": "StoragePlayer/Material/MI_StorageShelf",
+           "lights": "CentralStorage/Material/MI_CentralStorage_01"}
 mesh_options = unreal.FbxImportUI()
 mesh_options.import_mesh = True
 mesh_options.import_as_skeletal = False
@@ -107,7 +155,8 @@ def import_task(filename, options=None, factory=None):
 
 
 def load(name):
-    asset = unreal.EditorAssetLibrary.load_asset("/Hyperpipes/" + name)
+    """One of ours, or the game's by its path under Factory/."""
+    asset = unreal.EditorAssetLibrary.load_asset((base if "/" in name else "/Hyperpipes/") + name)
     if asset is None:
         raise RuntimeError("Import failed: " + name)
     return asset
@@ -119,6 +168,10 @@ def material_instance(name, parent_path, textures, vectors, scalars={}):
         raise RuntimeError("Missing the game's " + parent_path)
     material = tools.create_asset(name, "/Hyperpipes", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
     L.set_material_instance_parent(material, parent)
+    if "Emissive Color" in vectors:
+        for switch, wanted in (("UseEmissive", True), ("bShouldReactToPower", False), ("bUseSeccondaryAsEmissiveColor", False)):
+            if L.get_material_instance_static_switch_parameter_value(material, switch) != wanted:
+                raise RuntimeError("%s would not glow: %s is not %s" % (name, switch, wanted))
     # The setters' return values are unreliable (False for parameters that exist), so each value is read back instead.
     for parameter, texture in textures.items():
         L.set_material_instance_texture_parameter_value(material, parameter, load(texture))
@@ -159,15 +212,17 @@ for name in TEXTURES:
     if name.startswith("T_Hyperlights"):
         texture.set_editor_property("filter", unreal.TextureFilter.TF_NEAREST)  # 16 px bands: keep their edges hard
     unreal.EditorAssetLibrary.save_loaded_asset(texture)
-material_instance("MI_Hyperjunction", "PipeJunction/Material/MI_PipeJunction",
-                  {"Albedo": "T_Hyperjunction_BC", "ReflectionMap": "T_Hyperjunction_Refl"}, {"Emissive Color": ACCENT_GLOW}, GLOW_STRENGTH)
-material_instance("MI_HyperjunctionT", "PipeJunction/Material/MI_PipeJunction_T",
-                  {"Albedo": "T_HyperjunctionT_BC", "ReflectionMap": "T_HyperjunctionT_Refl", "AOMasks": "T_HyperjunctionT_AOMasks"}, {"Emissive Color": ACCENT_GLOW}, GLOW_STRENGTH)
+material_instance("MI_Hyperjunction", GLOWING["legacy"],
+                  {"Albedo": "T_Hyperjunction_BC", "ReflectionMap": "T_Hyperjunction_Refl",
+                   "Normal": "PipeJunction/Texture/TX_PipeJunction_01_Normal"}, {"Emissive Color": ACCENT_GLOW}, GLOW_STRENGTH)
+material_instance("MI_HyperjunctionT", GLOWING["masks"],
+                  {"Albedo": "T_HyperjunctionT_BC", "ReflectionMap": "T_HyperjunctionT_Refl", "AOMasks": "T_HyperjunctionT_AOMasks",
+                   "Normal": "PipeJunction/Texture/TX_PipeJunction_T_N"}, {"Emissive Color": ACCENT_GLOW}, GLOW_STRENGTH)
 material_instance("MI_Hyperpump", "PipePumpMk2/Material/MI_Pump_MK2",
                   {"Albedo": "T_Hyperpump_BC", "Relf": "T_Hyperpump_Refl"}, {"LiquidColor": ACCENT_GLOW})
-material_instance("MI_Hypervalve", "PipeValve/Material/MI_PipeValve_01",
-                  {"Albedo": "T_Hypervalve_BC", "ReflectionMap": "T_Hypervalve_Refl"}, {"Emissive Color": ACCENT_GLOW}, GLOW_STRENGTH)
-lights = material_instance("MI_Hyperlights", "PipeJunction/Material/MI_PipeJunction",
+material_instance("MI_Hypervalve", GLOWING["legacy"],
+                  {"Albedo": "T_Hypervalve_BC", "ReflectionMap": "T_Hypervalve_Refl", "Normal": "PipeValve/Textures/TX_PipeValve_01_N"}, {"Emissive Color": ACCENT_GLOW}, GLOW_STRENGTH)
+lights = material_instance("MI_Hyperlights", GLOWING["lights"],
                            {"Albedo": "T_Hyperlights_BC", "ReflectionMap": "T_Hyperlights_Refl", "AOMasks": "T_Hyperlights_AOMasks",
                             "Normal": "T_Hyperlights_N"}, {"Emissive Color": ACCENT_GLOW}, GLOW_STRENGTH)
 for name, low, high in (("SM_HyperjunctionLights", 120, 140), ("SM_HyperjunctionTLights", 120, 140), ("SM_HyperpumpLights", 240, 260),
@@ -198,7 +253,9 @@ for name in ICONS:
     icon = load("Icon_" + name)
     icon.set_editor_property("lod_group", unreal.TextureGroup.TEXTUREGROUP_UI)
     icon.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_EDITOR_ICON)
-    icon.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS)
+    # Mips, as the game's own icons have: the build menu draws them at about 85 px, and without mips they look jagged.
+    icon.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_SIMPLE_AVERAGE)
+    icon.set_editor_property("never_stream", True)
     unreal.EditorAssetLibrary.save_loaded_asset(icon)
 
 # The MAM research tree: one column, Mk.1 at the top, each leading to the next. The node data is a Blueprint struct,
