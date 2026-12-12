@@ -46,6 +46,7 @@
 #include "Configuration/Properties/ConfigPropertyBool.h"
 #include "Configuration/Properties/ConfigPropertySection.h"
 #include "Configuration/Properties/WidgetExtension/CP_Section.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Input/SEditableTextBox.h"
 #include "Widgets/Layout/SBorder.h"
@@ -58,6 +59,33 @@
 
 DEFINE_LOG_CATEGORY_STATIC(LogHyperpipes, Log, All);
 IMPLEMENT_MODULE(FDefaultGameModuleImpl, Hyperpipes)
+
+// Friend of AFGBuildEffectActor (Config/AccessTransformers.ini): the step that picks a part's build effect materials is private.
+// For a material with swap data of its own, which ours need (GiveMaterialsBuildEffects), the game sets the bare vanilla
+// effect material, so ours materialised in the vanilla look and then changed. This gives each mesh its own instance of
+// that effect material with our colours and textures on it, as the game does itself when the swap data is inherited.
+class FHyperpipesBuildEffect
+{
+public:
+    static void Hook()
+    {
+        SUBSCRIBE_METHOD(AFGBuildEffectActor::ResolveMaterial, [](auto &Scope, AFGBuildEffectActor *Effect, UMeshComponent *Mesh,
+                                                                  const TArray<UMaterialInterface *> &Overrides) {
+            const TArray<UMaterialInterface *> Before = Mesh ? Mesh->GetMaterials() : TArray<UMaterialInterface *>();
+            Scope(Effect, Mesh, Overrides);
+            for (int32 Slot = 0; Slot < Before.Num(); ++Slot)
+            {
+                auto *Ours = Cast<UMaterialInstance>(Before[Slot]);
+                const auto *Swap = Ours && Ours->GetPathName().StartsWith(TEXT("/Hyperpipes/")) ? Ours->GetAssetUserData<UFGBuildEffectMaterialSwapAssetData>() : nullptr;
+                if (!Swap || !Swap->mBuildEffect)
+                    continue;
+                UMaterialInstanceDynamic *Material = UMaterialInstanceDynamic::Create(Swap->mBuildEffect, Effect);
+                Material->CopyParameterOverrides(Ours);
+                Mesh->SetMaterial(Slot, Material);
+            }
+        });
+    }
+};
 
 namespace
 {
@@ -913,6 +941,8 @@ void UHyperpipesGameInstanceModule::DispatchLifecycleEvent(ELifecyclePhase Phase
     });
 #if !WITH_EDITOR
     GiveMaterialsBuildEffects();
+    if (!IsRunningDedicatedServer())
+        FHyperpipesBuildEffect::Hook();
     LoadLooks();
     // Our classes only: vanilla pipes, junctions and pumps keep vanilla behaviour.
     SUBSCRIBE_METHOD_VIRTUAL_AFTER(AFGBuildablePipeline::BeginPlay, GetMutableDefault<AFGBuildablePipeline>(), [](AFGBuildablePipeline *Pipe) {
