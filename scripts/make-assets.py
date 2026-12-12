@@ -50,19 +50,6 @@ for tier in TIERS:
         tasks.append(task)
 tools.import_asset_tasks(tasks)
 L = unreal.MaterialEditingLibrary
-
-
-def set_parent(material, parent):
-    """Parents the instance, then sets every parameter on it at the value it inherits, as the game's own instances do:
-    the build gun's materialise effect copies only an instance's own parameters, so an inherited normal map fell back
-    to the master's default and the part showed black and white streaks while it materialised."""
-    L.set_material_instance_parent(material, parent)
-    for name in L.get_texture_parameter_names(parent):
-        L.set_material_instance_texture_parameter_value(material, name, L.get_material_instance_texture_parameter_value(material, name))
-    for name in L.get_scalar_parameter_names(parent):
-        L.set_material_instance_scalar_parameter_value(material, name, L.get_material_instance_scalar_parameter_value(material, name))
-    for name in L.get_vector_parameter_names(parent):
-        L.set_material_instance_vector_parameter_value(material, name, L.get_material_instance_vector_parameter_value(material, name))
 pipe_material = unreal.EditorAssetLibrary.load_asset(base + "Pipeline/Material/MI_PipeMK2")
 if pipe_material is None:
     raise RuntimeError("Missing the game's MI_PipeMK2")
@@ -76,7 +63,7 @@ for tier in TIERS:
     unreal.EditorAssetLibrary.save_loaded_asset(reflection)
     material = tools.create_asset("MI_HyperpipeMk%d" % tier, "/Hyperpipes", unreal.MaterialInstanceConstant,
                                   unreal.MaterialInstanceConstantFactoryNew())
-    set_parent(material, pipe_material)
+    L.set_material_instance_parent(material, pipe_material)
     L.set_material_instance_texture_parameter_value(material, "Albedo", colour)
     L.set_material_instance_texture_parameter_value(material, "Roghness", reflection)  # sic, the game's name
     L.update_material_instance(material)
@@ -131,7 +118,7 @@ def material_instance(name, parent_path, textures, vectors, scalars={}):
     if parent is None:
         raise RuntimeError("Missing the game's " + parent_path)
     material = tools.create_asset(name, "/Hyperpipes", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
-    set_parent(material, parent)
+    L.set_material_instance_parent(material, parent)
     # The setters' return values are unreliable (False for parameters that exist), so each value is read back instead.
     for parameter, texture in textures.items():
         L.set_material_instance_texture_parameter_value(material, parameter, load(texture))
