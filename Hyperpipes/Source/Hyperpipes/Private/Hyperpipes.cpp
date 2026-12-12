@@ -326,6 +326,30 @@ void KeepBufferLimit(AFGBuildablePipeReservoir *Buffer)
     }
 }
 
+// The build effect copies only the parameters an instance sets itself (CopyParameterOverrides), not those it inherits, so
+// without its parent's ours lost its normal map and settings while it materialised. Read from the game's own parent at
+// runtime: the copies in the modding project are older, and their spline offsets stop pipes and belts bending.
+// Each value is the one the instance already inherits, so its normal look does not change.
+template <typename ValueType>
+void AddMissing(TArray<ValueType> &Ours, const TArray<ValueType> &Parents)
+{
+    for (const ValueType &Value : Parents)
+        if (!Ours.ContainsByPredicate([&Value](const ValueType &Own) { return Own.ParameterInfo == Value.ParameterInfo; }))
+            Ours.Add(Value);
+}
+
+void CopyParentOverrides(UMaterialInterface *Material)
+{
+    auto *Ours = Cast<UMaterialInstance>(Material);
+    const auto *Parent = Ours ? Cast<UMaterialInstance>(Ours->Parent.Get()) : nullptr;
+    if (!Parent)
+        return;
+    AddMissing(Ours->ScalarParameterValues, Parent->ScalarParameterValues);
+    AddMissing(Ours->VectorParameterValues, Parent->VectorParameterValues);
+    AddMissing(Ours->DoubleVectorParameterValues, Parent->DoubleVectorParameterValues);
+    AddMissing(Ours->TextureParameterValues, Parent->TextureParameterValues);
+}
+
 // The build gun's materialise effect looks for swap data on the material itself; ours are new instances of the game's
 // pipe material, so each gets a copy of the nearest one up its parent chain (as Hyperbelt's materials do).
 void GiveMaterialsBuildEffects()
@@ -348,6 +372,7 @@ void GiveMaterialsBuildEffects()
             UE_LOG(LogHyperpipes, Warning, TEXT("%s has no build effect to copy"), *Path);
             continue;
         }
+        CopyParentOverrides(Material);
         Material->AddToRoot();
         Material->AddAssetUserData(DuplicateObject(Swap, Material));
     }
