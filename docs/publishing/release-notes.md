@@ -1,18 +1,21 @@
-First public release. Beta: keep a backup of your saves.
+Two new valves, new icons and a cleaner build animation. Beta: keep a backup of your saves.
 
-## What's in it
+## New
 
-- **Hyperpipe Mk.1 to Mk.6:** 1,200, 2,400, 6,000, 15,000, 30,000 and 60,000 m³ of fluid a minute by default, built on the game's Mk.2 pipe with their own tier markings.
-- **Hyperpipe Flux:** use a placed one and type a limit from 600 to 60,000 m³ a minute; every Flux pipe joined to it takes that limit. The save keeps it.
-- **Hyperjunction**, **Hyper T-Junction** and **Hyperpump** at up to 60,000 m³ a minute. The Hyperpump lifts 50 m, as a Pipeline Pump Mk.2, at every tier's full rate.
-- **Hyper Fluid Buffer** and **Hyper Industrial Fluid Buffer:** 400 and 2,400 m³, filling and draining at up to 60,000 m³ a minute (the game's buffers manage 600).
-- **Settings** under Session Settings in the pause menu: each tier's limit, from 600 to 60,000 m³ a minute, and each Hyper buffer's capacity, up to 20,000 and 100,000 m³. Kept per save and applied straight away.
-- **Unlocks** through the Hyperpipes research tree in the MAM. Parts sit after the Mk.2 pipes in the build menu. Prefer them in one place? Pause menu > **Mods** > **Hyperpipes** > **Show in the Hyper build menu tab** moves them to their own **Hyper** tab, shared with Hyperbelt and Hyperspawner when installed.
+- **Hyper Valve:** type a limit from 0 to 60,000 m³ a minute, where the game's valve stops at 600. 0 closes it.
+- **Hyper Overflow Valve:** stays shut until the junction, buffer or machine feeding it is full, then lets through up to the limit you set. Put it on a junction's side branch and the main line is supplied first. You can also set how full is full, 100% by default.
+- Both unlock with Hyperpipe Mk.1 in the MAM.
+- **New icons** for every part, at the same angle, size and lighting as the game's own.
 
-A machine's own pipe port still moves at most 600 m³ a minute, as in vanilla.
+## Fixed
+
+- Newly placed pipes start materialising at once instead of after about 3 seconds.
+- Parts no longer flash black and white streaks, or show the game's version first, while they materialise.
+- The lights on pipes, junctions, the pump and buffers glow.
+- **Show in the Hyper build menu tab** stays on after you restart the game.
 
 ## Install
 
-Use [Satisfactory Mod Manager](https://smm.ficsit.app/) and search for Hyperpipes. For a manual install, download the zip for your platform (`Hyperpipes-0.1.0-Windows.zip`, `-WindowsServer.zip` or `-LinuxServer.zip`) and extract it into `FactoryGame/Mods/Hyperpipes`. `Hyperpipes-0.1.0.zip` holds all three and is the one mod managers use.
+Use [Satisfactory Mod Manager](https://smm.ficsit.app/) and search for Hyperpipes. For a manual install, download the zip for your platform (`Hyperpipes-0.2.0-Windows.zip`, `-WindowsServer.zip` or `-LinuxServer.zip`) and extract it into `FactoryGame/Mods/Hyperpipes`. `Hyperpipes-0.2.0.zip` holds all three and is the one mod managers use.
 
 Built for Satisfactory 1.2.6 with SML 3.12.1. Use the same mod version on the server and every client.

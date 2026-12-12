@@ -1,11 +1,11 @@
 <!-- ficsit.app listing for Hyperpipes. Short description (max 128 characters):
-Six tiers of pipe up to 60,000 m³/min, plus the Flux, with junctions, a pump and fluid buffers that keep up, even on a climb.
+Six tiers of pipe up to 60,000 m³/min, plus the Flux, with junctions, a pump, valves and fluid buffers that all keep up.
 -->
 <img alt="Hyperpipes" src="https://raw.githubusercontent.com/josh-tf/hyperpipes/main/docs/media/banner.png" width="860">
 
 **Pipes as fast as your trunk lines need.**
 
-Six new tiers of pipe, built on the game's Mk.2 pipe with their own tier markings, plus the Flux, whose limit you type into each run. From 1,200 up to 60,000 m³ of fluid a minute, with junctions, a pump and fluid buffers that never cap a run.
+Six new tiers of pipe, built on the game's Mk.2 pipe with their own tier markings, plus the Flux, whose limit you type into each run. From 1,200 up to 60,000 m³ of fluid a minute, with junctions, a pump, valves and fluid buffers to match.
 
 ## What you get
 
@@ -14,10 +14,12 @@ Six new tiers of pipe, built on the game's Mk.2 pipe with their own tier marking
 - **Six tiers of pipe**, from 1,200 to 60,000 m³ a minute by default.
 - **The Flux:** use a placed one and type in a limit, from 600 to 60,000 m³ a minute, for its whole run.
 
-<img alt="Hyperjunction, Hyper T-Junction and Hyperpump" src="https://raw.githubusercontent.com/josh-tf/hyperpipes/main/docs/media/lineup-connectors.png" width="860">
+<img alt="Hyperjunction, Hyper T-Junction, Hyperpump, Hyper Valve and Hyper Overflow Valve" src="https://raw.githubusercontent.com/josh-tf/hyperpipes/main/docs/media/lineup-connectors.png" width="860">
 
 - **Hyperjunction** and **Hyper T-Junction:** join and split Hyperpipes four or three ways at up to 60,000 m³ a minute.
 - **Hyperpump:** lifts 50 m, as a Pipeline Pump Mk.2, at up to 60,000 m³ a minute.
+- **Hyper Valve:** type a limit from 0 to 60,000 m³ a minute, where the game's valve stops at 600.
+- **Hyper Overflow Valve:** opens once the junction, buffer or machine feeding it is full, so your main line is supplied first.
 
 <img alt="Hyper Fluid Buffer and Hyper Industrial Fluid Buffer" src="https://raw.githubusercontent.com/josh-tf/hyperpipes/main/docs/media/lineup-buffers.png" width="860">
 
@@ -32,7 +34,7 @@ Raising a pipe's flow limit isn't enough on its own. Each piece of pipe can only
 
 ## Quick start
 
-1. Research **Hyperpipe Mk.1** in the MAM. It also unlocks the junctions, pump and buffers.
+1. Research **Hyperpipe Mk.1** in the MAM. It also unlocks the junctions, pump, valves and buffers.
 2. Build them from the build menu's **Hyperpipes** section, after the Mk.2 pipes in Logistics. Prefer them in one place? Pause menu > **Mods** > **Hyperpipes** > **Show in the Hyper build menu tab** moves them to their own **Hyper** tab, shared with Hyperbelt and Hyperspawner when installed.
 
 | Tier | Default limit | Research (MAM) | Pipe |
@@ -47,6 +49,8 @@ Raising a pipe's flow limit isn't enough on its own. Each piece of pipe can only
 | Hyperjunction | 60,000 m³/min | with Mk.1 | 4 Alclad Aluminum Sheet, 4 Plastic |
 | Hyper T-Junction | 60,000 m³/min | with Mk.1 | 3 Alclad Aluminum Sheet, 3 Plastic |
 | Hyperpump | 60,000 m³/min, 50 m lift | with Mk.1 | 4 Alclad Aluminum Sheet, 1 Turbo Motor, 1 Computer |
+| Hyper Valve | 0 to 60,000 m³/min, as you set it | with Mk.1 | 4 Alclad Aluminum Sheet, 4 Rubber |
+| Hyper Overflow Valve | 0 to 60,000 m³/min, once what feeds it is full | with Mk.1 | 4 Alclad Aluminum Sheet, 4 Rubber, 1 Computer |
 | Hyper Fluid Buffer | 400 m³, fills and drains at 60,000 m³/min | with Mk.1 | 10 Alclad Aluminum Sheet, 10 Plastic |
 | Hyper Industrial Fluid Buffer | 2,400 m³, fills and drains at 60,000 m³/min | with Mk.1 | 20 Alclad Aluminum Sheet, 20 Plastic, 2 Computer |
 
@@ -69,4 +73,4 @@ Got an idea for a mod? Email me at `satisfactory (at) josh.tf` and I'll look int
 
 ## Credits
 
-Pipe, junction, pump and buffer models are the game's own, with per-tier markings and added lights on the pipes, junctions, pump and buffers. Satisfactory and FICSIT belong to Coffee Stain; this is an unofficial mod.
+Pipe, junction, pump, valve and buffer models are the game's own, with per-tier markings and added lights. Satisfactory and FICSIT belong to Coffee Stain; this is an unofficial mod.
