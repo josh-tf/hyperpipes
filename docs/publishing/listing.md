@@ -30,12 +30,20 @@ Unlocks through the **Hyperpipes** research tree in the MAM.
 
 ## How it's different
 
-Raising a pipe's flow limit isn't enough on its own. Each piece of pipe can only pass so much fluid per tick for what it holds, the game's junctions, pumps and fluid buffers cap a run at their own limits, and a pump climb needs room for the pressure. Hyperpipes sizes every piece for its tier, gives the junctions, pump and buffers the full 60,000, and keeps the pump from resetting its own limit. Every tier was measured on a dedicated server at its full rate, level and up a 48 m pump climb.
+Raising a pipe's flow limit isn't enough on its own: the pipe itself, and the game's junctions, pumps and buffers, still hold the run back. Hyperpipes fixes each of them:
+
+- **Pipes** are sized for their tier, so the fluid can really move at that rate.
+- **Junctions, pump, valves and buffers** all carry the full 60,000.
+- **Measured, not guessed:** every tier ran at its full rate on a dedicated server, level and up a 48 m pump climb.
 
 ## Quick start
 
 1. Research **Hyperpipe Mk.1** in the MAM. It also unlocks the junctions, pump, valves and buffers.
-2. Build them from the build menu's **Hyperpipes** section, after the Mk.2 pipes in Logistics. Prefer them in one place? Pause menu > **Mods** > **Hyperpipes** > **Show in the Hyper build menu tab** moves them to their own **Hyper** tab, shared with Hyperbelt and Hyperspawner when installed.
+2. Build them from the build menu's **Hyperpipes** section, after the Mk.2 pipes in Logistics.
+
+Prefer one place for them all? Turn on **Show in the Hyper build menu tab** in pause menu > **Mods** > **Hyperpipes**. It's shared with Hyperbelt and Hyperspawner.
+
+## Pipes
 
 | Tier | Default limit | Research (MAM) | Pipe |
 | --- | --- | --- | --- |
@@ -46,13 +54,20 @@ Raising a pipe's flow limit isn't enough on its own. Each piece of pipe can only
 | Mk.5 | 30,000 m³/min | 100 Dark Matter Crystal, 25 Pressure Conversion Cube, 25 Neural-Quantum Processor | 1 Ficsite Trigon, 1 Dark Matter Crystal |
 | Mk.6 | 60,000 m³/min | 50 Singularity Cell, 50 Neural-Quantum Processor, 100 Fused Modular Frame | 1 Ficsite Trigon, 1 Singularity Cell |
 | Flux | 600 to 60,000, per run | 100 Singularity Cell, 100 Neural-Quantum Processor, 200 Fused Modular Frame | 1 Ficsite Trigon, 1 Singularity Cell |
-| Hyperjunction | 60,000 m³/min | with Mk.1 | 4 Alclad Aluminum Sheet, 4 Plastic |
-| Hyper T-Junction | 60,000 m³/min | with Mk.1 | 3 Alclad Aluminum Sheet, 3 Plastic |
-| Hyperpump | 60,000 m³/min, 50 m lift | with Mk.1 | 4 Alclad Aluminum Sheet, 1 Turbo Motor, 1 Computer |
-| Hyper Valve | 0 to 60,000 m³/min, as you set it | with Mk.1 | 4 Alclad Aluminum Sheet, 4 Rubber |
-| Hyper Overflow Valve | 0 to 60,000 m³/min, once what feeds it is full | with Mk.1 | 4 Alclad Aluminum Sheet, 4 Rubber, 1 Computer |
-| Hyper Fluid Buffer | 400 m³, fills and drains at 60,000 m³/min | with Mk.1 | 10 Alclad Aluminum Sheet, 10 Plastic |
-| Hyper Industrial Fluid Buffer | 2,400 m³, fills and drains at 60,000 m³/min | with Mk.1 | 20 Alclad Aluminum Sheet, 20 Plastic, 2 Computer |
+
+## Junctions, pump, valves and buffers
+
+All unlock with Hyperpipe Mk.1.
+
+| Part | Rate | Cost |
+| --- | --- | --- |
+| Hyperjunction | 60,000 m³/min | 4 Alclad Aluminum Sheet, 4 Plastic |
+| Hyper T-Junction | 60,000 m³/min | 3 Alclad Aluminum Sheet, 3 Plastic |
+| Hyperpump | 60,000 m³/min, 50 m lift | 4 Alclad Aluminum Sheet, 1 Turbo Motor, 1 Computer |
+| Hyper Valve | 0 to 60,000 m³/min, as you set it | 4 Alclad Aluminum Sheet, 4 Rubber |
+| Hyper Overflow Valve | 0 to 60,000 m³/min, once what feeds it is full | 4 Alclad Aluminum Sheet, 4 Rubber, 1 Computer |
+| Hyper Fluid Buffer | 400 m³, fills and drains at 60,000 m³/min | 10 Alclad Aluminum Sheet, 10 Plastic |
+| Hyper Industrial Fluid Buffer | 2,400 m³, fills and drains at 60,000 m³/min | 20 Alclad Aluminum Sheet, 20 Plastic, 2 Computer |
 
 A machine's own pipe port still moves at most 600 m³ a minute, as in vanilla, so fast pipes pay off on trunk lines that gather many machines, extractors or packagers. A long, fast run takes a few minutes to fill before it delivers at full rate.
 
@@ -68,8 +83,10 @@ Got an idea for a mod? Email me at `satisfactory (at) josh.tf` and I'll look int
 
 ## See also
 
-- **[Hyperbelt](https://ficsit.app/mod/Hyperbelt)**: six tiers of conveyor belt and lift, up to 240,000 items a minute.
-- **[Teleport Logistics](https://ficsit.app/mod/TeleportLogistics)**: send items and fluids between distant factories over named routes, and travel between your outposts.
+- **[Hyperbelt](https://ficsit.app/mod/Hyperbelt)**: six tiers of belt and lift plus the Flux, up to 240,000 items a minute.
+- **[Teleport Logistics](https://ficsit.app/mod/TeleportLogistics)**: send items and fluids between distant factories, and travel between your outposts.
+- **[Hypertweaks](https://ficsit.app/mod/Hypertweaks)**: 27 quality of life settings, all off until you change one.
+- **[Hyperspawner](https://ficsit.app/mod/Hyperspawner)**: item and fluid spawners and sinks, for testing.
 
 ## Credits
 
