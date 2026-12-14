@@ -56,6 +56,15 @@ A machine's own pipe port still moves at most 600 m³ a minute, as in vanilla. F
 
 Use the same mod version on host and clients, and keep a backup of saves you test with.
 
+## Help translate
+
+Versions after 0.2.0 follow your game's language. Hyperpipes comes in English, German, French, Italian, Spanish, Brazilian Portuguese, Polish, Russian, Ukrainian, Japanese, Korean, and Simplified and Traditional Chinese.
+
+The translations are AI-made, so some lines may sound wrong. Fixes and new languages are welcome:
+
+- **On GitHub:** edit your language's file in [translations](https://github.com/josh-tf/hyperpipes/tree/main/translations) and open a pull request. For a new language, copy `en.po` and fill in each `msgstr`.
+- **By email:** send the English line and your better version to `satisfactory (at) josh.tf`.
+
 ## See also
 
 - **[Hyperbelt](https://ficsit.app/mod/Hyperbelt)** ([GitHub](https://github.com/josh-tf/hyperbelt)): six tiers of belt and lift plus the Flux, up to 240,000 items a minute.
