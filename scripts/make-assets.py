@@ -40,6 +40,15 @@ for tier in TIERS:
 # (scripts/make-textures.py writes them into assets/derived).
 from pathlib import Path
 
+
+def table_text(key):
+    """Translatable text from the string table Hyperpipes.cpp registers; a plain Python string would stay English."""
+    text = unreal.TextLibrary.text_from_string_table("Hyperpipes", key)
+    if not text.is_from_string_table() or "MISSING" in str(text):
+        raise RuntimeError("No string table entry " + key)
+    return text
+
+
 derived = Path(__file__).resolve().parents[1] / "assets" / "derived"
 tasks = []
 for tier in TIERS:
@@ -289,10 +298,9 @@ for tier in TIERS:
         raise RuntimeError("Research node Mk.%d did not take its data" % tier)
     nodes.append(node)
 unreal.FGResearchTree.set_nodes(tree_class, nodes)
-for name, text in (("mDisplayName", "Hyperpipes"), ("mPreUnlockDisplayName", "Hyperpipes"),
-                   ("mPreUnlockDescription", "Pipes far faster than Mk.2."),
-                   ("mPostUnlockDescription", "Pipes far faster than Mk.2, with a junction and a pump that keep up.")):
-    tree_defaults.set_editor_property(name, text)
+for name, key in (("mDisplayName", "ResearchTree"), ("mPreUnlockDisplayName", "ResearchTree"),
+                  ("mPreUnlockDescription", "ResearchTreeBefore"), ("mPostUnlockDescription", "ResearchTreeAfter")):
+    tree_defaults.set_editor_property(name, table_text(key))
 unreal.BlueprintEditorLibrary.compile_blueprint(tree)
 if not unreal.EditorAssetLibrary.save_loaded_asset(tree):
     raise RuntimeError("Could not save the research tree")

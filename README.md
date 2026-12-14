@@ -74,6 +74,8 @@ The banner, the pipe, connector and buffer lineups and the logo in `docs/media` 
 
 [Models and lights](docs/models.md) · [Flow research and tests](research/feasibility.md)
 
+`translations/` holds the text of the mod, one `.po` file per language. English comes from the source, so change it there and run `python3 scripts/localize.py`. To add a language, copy `en.po` to its code (`de.po`, `pt-BR.po`) and translate each `msgstr`. The build compiles them into the mod.
+
 ## Credits
 
 Pipe, junction, pump and buffer models are the game's own, with per-tier markings and added lights on the pipes, junctions, pump and buffers. Satisfactory and FICSIT belong to Coffee Stain.

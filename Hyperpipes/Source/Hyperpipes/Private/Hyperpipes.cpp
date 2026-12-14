@@ -29,6 +29,7 @@
 #include "Settings/FGUserSettingApplyType.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Materials/MaterialInstance.h"
+#include "Internationalization/StringTableRegistry.h"
 #include "Modules/ModuleManager.h"
 #include "Net/UnrealNetwork.h"
 #include "Patching/NativeHookManager.h"
@@ -58,7 +59,20 @@
 #include "Widgets/Text/STextBlock.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogHyperpipes, Log, All);
-IMPLEMENT_MODULE(FDefaultGameModuleImpl, Hyperpipes)
+// Text that make-assets.py puts in assets. Python can only give an asset fixed English or a string table entry,
+// so it names these, and they are translated with the rest.
+class FHyperpipesModule : public FDefaultGameModuleImpl
+{
+    virtual void StartupModule() override
+    {
+        LOCTABLE_NEW("Hyperpipes", "Hyperpipes");
+        LOCTABLE_SETSTRING("Hyperpipes", "ResearchTree", "Hyperpipes");
+        LOCTABLE_SETSTRING("Hyperpipes", "ResearchTreeBefore", "Pipes far faster than Mk.2.");
+        LOCTABLE_SETSTRING("Hyperpipes", "ResearchTreeAfter", "Pipes far faster than Mk.2, with a junction and a pump that keep up.");
+    }
+    virtual void ShutdownModule() override { FStringTableRegistry::Get().UnregisterStringTable("Hyperpipes"); }
+};
+IMPLEMENT_MODULE(FHyperpipesModule, Hyperpipes)
 
 // Friend of AFGBuildEffectActor (Config/AccessTransformers.ini): the step that picks a part's build effect materials is private.
 // For a material with swap data of its own, which ours need (GiveMaterialsBuildEffects), the game sets the bare vanilla
