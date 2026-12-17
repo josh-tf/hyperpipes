@@ -24,7 +24,7 @@ Six new tiers of pipe, built on the game's Mk.2 pipe with their own tier marking
 <img alt="Hyper Fluid Buffer and Hyper Industrial Fluid Buffer" src="https://raw.githubusercontent.com/josh-tf/hyperpipes/main/docs/media/lineup-buffers.png" width="860">
 
 - **Hyper Fluid Buffer** and **Hyper Industrial Fluid Buffer:** hold 400 and 2,400 m³ by default, as the game's, and fill and drain at up to 60,000 m³ a minute instead of 600.
-- **Settings:** each tier's limit (600 to 60,000) and each Hyper buffer's capacity (up to 20,000 and 100,000 m³) are per-save sliders under Session Settings in the pause menu, applied straight away.
+- **Settings:** each tier's limit (600 to 60,000) and each Hyper buffer's capacity (up to 20,000 and 100,000 m³) are per-save sliders under Mod Savegame Settings in the pause menu, applied straight away.
 
 Unlocks through the **Hyperpipes** research tree in the MAM.
 

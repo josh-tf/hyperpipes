@@ -144,7 +144,7 @@ constexpr float DefaultThreshold = 1.f, OverflowRate = 0.25f;
 // only look up and change their own value, never add. ponytail: one entry per Overflow Valve ever begun, never pruned.
 TMap<TWeakObjectPtr<const AFGBuildablePipelinePump>, float> Openings;
 
-// Session settings (pause menu > Session Settings), kept in each save: each tier's limit (m³/min), then each Hyper
+// Session settings (pause menu > Mod Savegame Settings), kept in each save: each tier's limit (m³/min), then each Hyper
 // buffer's capacity (m³). A save that never moved a slider stores nothing and takes the defaults.
 constexpr int32 Buffers = 2, SettingCount = Tiers + Buffers;
 const TCHAR *const BufferAssets[Buffers] = {TEXT("Hyperbuffer"), TEXT("HyperbufferIndustrial")};
@@ -934,7 +934,7 @@ void UHyperpipesGameInstanceModule::PlaceInMenu()
 void UHyperpipesGameInstanceModule::DispatchLifecycleEvent(ELifecyclePhase Phase)
 {
     if (Phase == ELifecyclePhase::INITIALIZATION)
-        // One slider per setting under pause menu > Session Settings (and on the new game screen); SML stores them in
+        // One slider per setting under pause menu > Mod Savegame Settings (and on the new game screen); SML stores them in
         // the save. Registered by Super below.
         for (int32 Index = 0; Index < SettingCount; ++Index)
         {

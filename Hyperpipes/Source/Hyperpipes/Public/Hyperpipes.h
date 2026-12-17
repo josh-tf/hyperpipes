@@ -17,7 +17,7 @@
 #include "Hyperpipes.generated.h"
 
 /** Build menu entry; one Blueprint child per part (scripts/make-assets.py). Filled in at startup. */
-/** Heading of the per-save settings (pause menu > Session Settings). */
+/** Heading of the per-save settings (pause menu > Mod Savegame Settings). */
 UCLASS()
 class HYPERPIPES_API UHyperpipesSettingsCategory : public UFGUserSettingCategory
 {

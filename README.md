@@ -32,7 +32,7 @@ Built for Satisfactory 1.2.6 (CL520140) with SML 3.12.1. Windows client, plus Wi
 
 Pipe costs are per piece, scaled by length as the game's own pipes are.
 
-**Settings.** Each tier's limit (600 to 60,000 m³ a minute) and each Hyper buffer's capacity (100 to 20,000 m³, and 100 to 100,000 for the industrial one) are per-save sliders under **Session Settings** in the pause menu, in a Hyperpipes section. The tables show the defaults. A change applies to every pipe or buffer straight away; lowering a capacity spills what no longer fits.
+**Settings.** Each tier's limit (600 to 60,000 m³ a minute) and each Hyper buffer's capacity (100 to 20,000 m³, and 100 to 100,000 for the industrial one) are per-save sliders under **Mod Savegame Settings** in the pause menu, in a Hyperpipes section. The tables show the defaults. A change applies to every pipe or buffer straight away; lowering a capacity spills what no longer fits.
 
 ![Hyperpipe Mk.1 to Mk.6 and the Flux](docs/media/lineup-pipes.png)
 
