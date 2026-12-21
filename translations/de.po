@@ -18,7 +18,7 @@ msgstr "Aktuelles Limit"
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,BoxRate"
 msgid "{0} M³ / MIN"
-msgstr "{0} M³ / MIN"
+msgstr "{0} m³ / min"
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,BoxRateAt"
@@ -28,7 +28,7 @@ msgstr "{0} · ÖFFNET BEI {1} %"
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,BoxLabel"
 msgid "FLOW LIMIT (M³ PER MINUTE)"
-msgstr "DURCHFLUSSLIMIT (M³ PRO MINUTE)"
+msgstr "DURCHFLUSSLIMIT (m³ PRO MINUTE)"
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,BoxThreshold"
