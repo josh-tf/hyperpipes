@@ -2,6 +2,8 @@
 
 ![Hyperpipes](docs/media/banner.png)
 
+[![Get it on ficsit.app](https://img.shields.io/badge/Get%20it%20on-ficsit.app-f28a1e?style=for-the-badge)](https://ficsit.app/mod/Hyperpipes)
+
 An unofficial [Satisfactory](https://www.satisfactorygame.com/) mod, a companion to [Hyperbelt](https://github.com/josh-tf/hyperbelt). Six tiers of pipe, from 1,200 up to 60,000 m³ of fluid a minute by default (each tier's limit is a setting), plus the Flux, whose limit you type into each run, and junctions, a pump, valves and fluid buffers that keep up with all of them.
 
 Built for Satisfactory 1.2.6 (CL520140) with SML 3.12.1. Windows client, plus Windows and Linux dedicated servers. In beta.
