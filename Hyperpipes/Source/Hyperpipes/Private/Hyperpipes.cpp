@@ -1549,6 +1549,8 @@ TSharedRef<SWidget> UHyperpipesFlowWidget::RebuildWidget()
                                                                                  .Style(&InputStyle())
                                                                                  .Text(FText::FromString(FString::FromInt(PerMinute())))
                                                                                  .SelectAllTextWhenFocused(true)
+                                                                                 // The Use key, still held from opening the window, repeats into the field, and a letter makes the number unreadable.
+                                                                                 .OnKeyCharHandler_Lambda([](const FGeometry &, const FCharacterEvent &Key) { return FChar::IsAlpha(Key.GetCharacter()) ? FReply::Handled() : FReply::Unhandled(); })
                                                                                  .OnTextCommitted_Lambda([this](const FText &, ETextCommit::Type Type) {
                                                                                      if (Type == ETextCommit::OnEnter)
                                                                                          Apply();
@@ -1561,6 +1563,8 @@ TSharedRef<SWidget> UHyperpipesFlowWidget::RebuildWidget()
                                                               .Style(&InputStyle())
                                                               .Text(FText::FromString(FString::FromInt(Percent())))
                                                               .SelectAllTextWhenFocused(true)
+                                                              // The Use key, still held from opening the window, repeats into the field, and a letter makes the number unreadable.
+                                                              .OnKeyCharHandler_Lambda([](const FGeometry &, const FCharacterEvent &Key) { return FChar::IsAlpha(Key.GetCharacter()) ? FReply::Handled() : FReply::Unhandled(); })
                                                               .OnTextCommitted_Lambda([this](const FText &, ETextCommit::Type Type) {
                                                                   if (Type == ETextCommit::OnEnter)
                                                                       Apply();
