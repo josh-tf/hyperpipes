@@ -1,10 +1,10 @@
 {
   "FileVersion": 3,
   "Version": 0,
-  "VersionName": "0.3.1",
-  "SemVersion": "0.3.1",
+  "VersionName": "0.3.2",
+  "SemVersion": "0.3.2",
   "FriendlyName": "Hyperpipes",
-  "Description": "Six tiers of pipe, from 1,200 to 60,000 m³ of fluid a minute, with a junction and a pump that keep up.",
+  "Description": "Six tiers of pipe, from 1,200 to 60,000 m³ of fluid a minute, with junctions, a pump, valves and fluid buffers that keep up.",
   "CreatedBy": "josh-tf",
   "CreatedByURL": "https://github.com/josh-tf",
   "DocsURL": "https://github.com/josh-tf/hyperpipes",
