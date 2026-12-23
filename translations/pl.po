@@ -11,6 +11,41 @@ msgstr ""
 "Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
 #: Hyperpipes.cpp
+msgctxt "Hyperpipes,BoxCancel"
+msgid "Cancel"
+msgstr "Anuluj"
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,BoxDetails"
+msgid "Pipe details"
+msgstr "Szczegóły rurociągu"
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,BoxHint"
+msgid "{0} to {1}. Sets every Flux pipe joined to this one; junctions and pumps end the run."
+msgstr "Od {0} do {1}. Dotyczy wszystkich połączonych rurociągów Flux; ciąg kończy się na skrzyżowaniach i pompach."
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,BoxHintOverflow"
+msgid "0 to 60,000, and 0 to 100%. Shut while the pipe or buffer feeding it is less full than that; open, it lets through up to the limit. On a junction's side branch it takes only what the main line can't."
+msgstr "Od 0 do 60 000 oraz od 0 do 100%. Zamknięty, dopóki zasilający go rurociąg lub zbiornik jest mniej pełny; otwarty przepuszcza do limitu. Na bocznym odgałęzieniu skrzyżowania przyjmuje tylko to, czego nie zmieści główna nitka."
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,BoxHintValve"
+msgid "0 to 60,000; 0 closes the valve. Fluid passes one way only."
+msgstr "Od 0 do 60 000; 0 zamyka zawór. Płyn płynie tylko w jedną stronę."
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,BoxKeys"
+msgid "Enter to set · E or Esc to close"
+msgstr "Enter – ustaw · E lub Esc – zamknij"
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,BoxLabel"
+msgid "FLOW LIMIT (M³ PER MINUTE)"
+msgstr "LIMIT PRZEPŁYWU (M³ NA MINUTĘ)"
+
+#: Hyperpipes.cpp
 msgctxt "Hyperpipes,BoxNow"
 msgid "Current limit"
 msgstr "Obecny limit"
@@ -26,9 +61,9 @@ msgid "{0} · OPENS AT {1}%"
 msgstr "{0} · OTWIERA SIĘ PRZY {1}%"
 
 #: Hyperpipes.cpp
-msgctxt "Hyperpipes,BoxLabel"
-msgid "FLOW LIMIT (M³ PER MINUTE)"
-msgstr "LIMIT PRZEPŁYWU (M³ NA MINUTĘ)"
+msgctxt "Hyperpipes,BoxSet"
+msgid "Set limit"
+msgstr "Ustaw limit"
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,BoxThreshold"
@@ -36,64 +71,9 @@ msgid "OPENS WHEN WHAT FEEDS IT IS THIS FULL (%)"
 msgstr "OTWIERA SIĘ PRZY TAKIM WYPEŁNIENIU ŹRÓDŁA (%)"
 
 #: Hyperpipes.cpp
-msgctxt "Hyperpipes,BoxHintOverflow"
-msgid "0 to 60,000, and 0 to 100%. Shut while the pipe or buffer feeding it is less full than that; open, it lets through up to the limit. On a junction's side branch it takes only what the main line can't."
-msgstr "Od 0 do 60 000 oraz od 0 do 100%. Zamknięty, dopóki zasilający go rurociąg lub zbiornik jest mniej pełny; otwarty przepuszcza do limitu. Na bocznym odgałęzieniu skrzyżowania przyjmuje tylko to, czego nie zmieści główna nitka."
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,BoxHintValve"
-msgid "0 to 60,000; 0 closes the valve. Fluid passes one way only."
-msgstr "Od 0 do 60 000; 0 zamyka zawór. Płyn płynie tylko w jedną stronę."
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,BoxHint"
-msgid "{0} to {1}. Sets every Flux pipe joined to this one; junctions and pumps end the run."
-msgstr "Od {0} do {1}. Dotyczy wszystkich połączonych rurociągów Flux; ciąg kończy się na skrzyżowaniach i pompach."
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,BoxSet"
-msgid "Set limit"
-msgstr "Ustaw limit"
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,BoxKeys"
-msgid "Enter to set · E or Esc to close"
-msgstr "Enter – ustaw · E lub Esc – zamknij"
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,BoxCancel"
-msgid "Cancel"
-msgstr "Anuluj"
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,LookAtFlux"
-msgid "Set flow: {0} m³ per minute"
-msgstr "Ustaw przepływ: {0} m³ na minutę"
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,LookAtFluxPrompt"
-msgid "{0}\n{1} m³ per minute"
-msgstr "{0}\n{1} m³ na minutę"
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,PipeInfo"
-msgid "Carries up to {0} m³ of fluid per minute.\nUsed to transport fluids."
-msgstr "Przenosi do {0} m³ płynu na minutę.\nWykorzystywany do transportu płynów."
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,PipeName"
-msgid "Hyperpipe Mk.{0}"
-msgstr "Hyperpipe Mk.{0}"
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,ResearchFirst"
-msgid "Unlocks the {0} (up to {1} m³ per minute), the Hyperjunction and T-Junction, the Hyperpump, the Hyper Valve and Overflow Valve, and the Hyper Fluid Buffers."
-msgstr "Odblokowuje: {0} (do {1} m³ na minutę), Skrzyżowanie Hyper i Rozgałęzienie Hyper (T), Pompę Hyper, Zawór Hyper i Zawór przelewowy Hyper oraz Zbiorniki Hyper."
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,ResearchInfo"
-msgid "Unlocks the {0}: up to {1} m³ of fluid per minute."
-msgstr "Odblokowuje {0}: do {1} m³ płynu na minutę."
+msgctxt "Hyperpipes,BufferCapacityName"
+msgid "Hyper Fluid Buffer capacity (m³)"
+msgstr "Pojemność Zbiornika Hyper (m³)"
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,BufferInfo"
@@ -101,109 +81,19 @@ msgid "Holds {0} m³ of fluid and fills or drains at up to 60,000 m³ per minute
 msgstr "Przechowuje do {0} m³ płynu, napełnia się i opróżnia z szybkością do 60 000 m³ na minutę."
 
 #: Hyperpipes.cpp
-msgctxt "Hyperpipes,IndustrialBufferInfo"
-msgid "Holds {0} m³ of fluid and fills or drains at up to 60,000 m³ per minute."
-msgstr "Przechowuje do {0} m³ płynu, napełnia się i opróżnia z szybkością do 60 000 m³ na minutę."
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,FluxName"
-msgid "Hyperpipe Flux"
-msgstr "Hyperpipe Flux"
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,FluxInfo"
-msgid "Carries up to {0} m³ of fluid per minute, at the limit you set: use it to set the limit of its whole run."
-msgstr "Przenosi do {0} m³ płynu na minutę, w granicach ustawionego limitu: użyj go, aby ustawić limit całego ciągu."
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,JunctionName"
-msgid "Hyperjunction"
-msgstr "Skrzyżowanie Hyper"
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,JunctionInfo"
-msgid "Joins or splits Hyperpipes without slowing them down, up to 60,000 m³ per minute."
-msgstr "Łączy lub rozdziela Hyperpipe’y bez spowalniania, do 60 000 m³ na minutę."
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,TJunctionName"
-msgid "Hyper T-Junction"
-msgstr "Rozgałęzienie Hyper (T)"
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,TJunctionInfo"
-msgid "Joins or splits Hyperpipes three ways without slowing them down, up to 60,000 m³ per minute."
-msgstr "Łączy lub rozdziela Hyperpipe’y w trzech kierunkach bez spowalniania, do 60 000 m³ na minutę."
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,PumpName"
-msgid "Hyperpump"
-msgstr "Pompa Hyper"
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,PumpInfo"
-msgid "Lifts fluid up to 50 m, as a Pipeline Pump Mk.2, at up to 60,000 m³ per minute."
-msgstr "Pompuje płyn do 50 m w pionie, jak Pompa rurociągu Mk.2, do 60 000 m³ na minutę."
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,ValveName"
-msgid "Hyper Valve"
-msgstr "Zawór Hyper"
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,ValveInfo"
-msgid "Limits the flow through it to anything up to 60,000 m³ per minute; 0 closes it. Fluid passes one way only."
-msgstr "Ogranicza przepływ do dowolnej wartości, maks. 60 000 m³ na minutę; 0 go zamyka. Płyn płynie tylko w jedną stronę."
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,OverflowName"
-msgid "Hyper Overflow Valve"
-msgstr "Zawór przelewowy Hyper"
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,OverflowInfo"
-msgid "Lets fluid through, up to the limit you set, only once the pipe or buffer feeding it is as full as you choose. On a junction's side branch it takes only what the main line can't."
-msgstr "Przepuszcza płyn, do ustawionego limitu, dopiero gdy zasilający go rurociąg lub zbiornik wypełni się do wybranego poziomu. Na bocznym odgałęzieniu skrzyżowania przyjmuje tylko to, czego nie zmieści główna nitka."
-
-#: Hyperpipes.cpp
 msgctxt "Hyperpipes,BufferName"
 msgid "Hyper Fluid Buffer"
 msgstr "Zbiornik Hyper"
 
 #: Hyperpipes.cpp
-msgctxt "Hyperpipes,IndustrialBufferName"
-msgid "Hyper Industrial Fluid Buffer"
-msgstr "Zbiornik przemysłowy Hyper"
+msgctxt "Hyperpipes,CapacityTip"
+msgid "How much fluid each of these buffers holds in this save, rounded to the nearest 10. Applies to every one straight away; lowering it spills whatever no longer fits."
+msgstr "Ile płynu mieści każdy z tych zbiorników w tym zapisie, w zaokrągleniu do 10. Od razu obejmuje wszystkie; po zmniejszeniu przepada to, co się już nie mieści."
 
 #: Hyperpipes.cpp
-msgctxt "Hyperpipes,ResearchFlux"
-msgid "Unlocks the {0}: you set each run's limit, up to {1} m³ per minute."
-msgstr "Odblokowuje {0}: ustawiasz limit każdego ciągu, do {1} m³ na minutę."
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,ResearchTree"
-msgid "Hyperpipes"
-msgstr "Hyperpipes"
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,ResearchTreeBefore"
-msgid "Pipes far faster than Mk.2."
-msgstr "Rurociągi znacznie szybsze niż Mk.2."
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,ResearchTreeAfter"
-msgid "Pipes far faster than Mk.2, with a junction and a pump that keep up."
-msgstr "Rurociągi znacznie szybsze niż Mk.2, ze skrzyżowaniem i pompą, które za nimi nadążają."
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,Section"
-msgid "Hyperpipes"
-msgstr "Hyperpipes"
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,HyperTab"
-msgid "Hyper"
-msgstr "Hyper"
+msgctxt "Hyperpipes,ConfigDescription"
+msgid "Your own game's preferences; they change nothing for other players."
+msgstr "Ustawienia tylko twojej gry; nie zmieniają nic u innych graczy."
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,ConfigName"
@@ -211,9 +101,19 @@ msgid "Hyperpipes"
 msgstr "Hyperpipes"
 
 #: Hyperpipes.cpp
-msgctxt "Hyperpipes,ConfigDescription"
-msgid "Your own game's preferences; they change nothing for other players."
-msgstr "Ustawienia tylko twojej gry; nie zmieniają nic u innych graczy."
+msgctxt "Hyperpipes,FluxInfo"
+msgid "Carries up to {0} m³ of fluid per minute, at the limit you set: use it to set the limit of its whole run."
+msgstr "Przenosi do {0} m³ płynu na minutę, w granicach ustawionego limitu: użyj go, aby ustawić limit całego ciągu."
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,FluxName"
+msgid "Hyperpipe Flux"
+msgstr "Hyperpipe Flux"
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,HyperTab"
+msgid "Hyper"
+msgstr "Hyper"
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,HyperTabName"
@@ -226,14 +126,14 @@ msgid "Off: Hyperpipes sit in the Logistics tab, just after the vanilla pipeline
 msgstr "Wył.: Hyperpipe’y są w zakładce „Logistyka”, tuż za zwykłymi rurociągami.\n\nWł.: trafiają do osobnej zakładki „Hyper”, wspólnej z modami Hyperbelt i Hyperspawner, jeśli są zainstalowane."
 
 #: Hyperpipes.cpp
-msgctxt "Hyperpipes,LimitName"
-msgid "Mk.{0} pipe flow (m³ per minute)"
-msgstr "Mk.{0}: przepływ rurociągu (m³ na minutę)"
+msgctxt "Hyperpipes,IndustrialBufferInfo"
+msgid "Holds {0} m³ of fluid and fills or drains at up to 60,000 m³ per minute."
+msgstr "Przechowuje do {0} m³ płynu, napełnia się i opróżnia z szybkością do 60 000 m³ na minutę."
 
 #: Hyperpipes.cpp
-msgctxt "Hyperpipes,BufferCapacityName"
-msgid "Hyper Fluid Buffer capacity (m³)"
-msgstr "Pojemność Zbiornika Hyper (m³)"
+msgctxt "Hyperpipes,IndustrialBufferName"
+msgid "Hyper Industrial Fluid Buffer"
+msgstr "Zbiornik przemysłowy Hyper"
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,IndustrialCapacityName"
@@ -241,17 +141,122 @@ msgid "Hyper Industrial Fluid Buffer capacity (m³)"
 msgstr "Pojemność Zbiornika przemysłowego Hyper (m³)"
 
 #: Hyperpipes.cpp
+msgctxt "Hyperpipes,JunctionInfo"
+msgid "Joins or splits Hyperpipes without slowing them down, up to 60,000 m³ per minute."
+msgstr "Łączy lub rozdziela Hyperpipe’y bez spowalniania, do 60 000 m³ na minutę."
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,JunctionName"
+msgid "Hyperjunction"
+msgstr "Skrzyżowanie Hyper"
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,LimitName"
+msgid "Mk.{0} pipe flow (m³ per minute)"
+msgstr "Mk.{0}: przepływ rurociągu (m³ na minutę)"
+
+#: Hyperpipes.cpp
 msgctxt "Hyperpipes,LimitTip"
 msgid "How much fluid this tier carries per minute in this save, rounded to the nearest 100. Applies to every pipe of the tier straight away. Hyperjunctions, the Hyperpump and the Hyper buffers take up to 60,000."
 msgstr "Ile płynu na minutę przenosi ten poziom w tym zapisie, w zaokrągleniu do 100. Od razu obejmuje wszystkie rurociągi tego poziomu. Skrzyżowania, Pompa i Zbiorniki Hyper obsługują do 60 000."
 
 #: Hyperpipes.cpp
-msgctxt "Hyperpipes,CapacityTip"
-msgid "How much fluid each of these buffers holds in this save, rounded to the nearest 10. Applies to every one straight away; lowering it spills whatever no longer fits."
-msgstr "Ile płynu mieści każdy z tych zbiorników w tym zapisie, w zaokrągleniu do 10. Od razu obejmuje wszystkie; po zmniejszeniu przepada to, co się już nie mieści."
+msgctxt "Hyperpipes,LookAtFlux"
+msgid "Set flow: {0} m³ per minute"
+msgstr "Ustaw przepływ: {0} m³ na minutę"
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,LookAtFluxPrompt"
+msgid "{0}\n{1} m³ per minute"
+msgstr "{0}\n{1} m³ na minutę"
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,OverflowInfo"
+msgid "Lets fluid through, up to the limit you set, only once the pipe or buffer feeding it is as full as you choose. On a junction's side branch it takes only what the main line can't."
+msgstr "Przepuszcza płyn, do ustawionego limitu, dopiero gdy zasilający go rurociąg lub zbiornik wypełni się do wybranego poziomu. Na bocznym odgałęzieniu skrzyżowania przyjmuje tylko to, czego nie zmieści główna nitka."
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,OverflowName"
+msgid "Hyper Overflow Valve"
+msgstr "Zawór przelewowy Hyper"
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,PipeInfo"
+msgid "Carries up to {0} m³ of fluid per minute.\nUsed to transport fluids."
+msgstr "Przenosi do {0} m³ płynu na minutę.\nWykorzystywany do transportu płynów."
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,PipeName"
+msgid "Hyperpipe Mk.{0}"
+msgstr "Hyperpipe Mk.{0}"
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,PumpInfo"
+msgid "Lifts fluid up to 50 m, as a Pipeline Pump Mk.2, at up to 60,000 m³ per minute."
+msgstr "Pompuje płyn do 50 m w pionie, jak Pompa rurociągu Mk.2, do 60 000 m³ na minutę."
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,PumpName"
+msgid "Hyperpump"
+msgstr "Pompa Hyper"
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,ResearchFirst"
+msgid "Unlocks the {0} (up to {1} m³ per minute), the Hyperjunction and T-Junction, the Hyperpump, the Hyper Valve and Overflow Valve, and the Hyper Fluid Buffers."
+msgstr "Odblokowuje: {0} (do {1} m³ na minutę), Skrzyżowanie Hyper i Rozgałęzienie Hyper (T), Pompę Hyper, Zawór Hyper i Zawór przelewowy Hyper oraz Zbiorniki Hyper."
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,ResearchFlux"
+msgid "Unlocks the {0}: you set each run's limit, up to {1} m³ per minute."
+msgstr "Odblokowuje {0}: ustawiasz limit każdego ciągu, do {1} m³ na minutę."
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,ResearchInfo"
+msgid "Unlocks the {0}: up to {1} m³ of fluid per minute."
+msgstr "Odblokowuje {0}: do {1} m³ płynu na minutę."
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,ResearchTree"
+msgid "Hyperpipes"
+msgstr "Hyperpipes"
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,ResearchTreeAfter"
+msgid "Pipes far faster than Mk.2, with junctions, a pump, valves and buffers that keep up."
+msgstr "Rurociągi znacznie szybsze niż Mk.2, ze skrzyżowaniami, pompą, zaworami i zbiornikami, które za nimi nadążają."
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,ResearchTreeBefore"
+msgid "Pipes far faster than Mk.2."
+msgstr "Rurociągi znacznie szybsze niż Mk.2."
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,Section"
+msgid "Hyperpipes"
+msgstr "Hyperpipes"
 
 #: Hyperpipes.h
 msgctxt "Hyperpipes,SettingsCategory"
 msgid "Hyperpipes"
 msgstr "Hyperpipes"
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,TJunctionInfo"
+msgid "Joins or splits Hyperpipes three ways without slowing them down, up to 60,000 m³ per minute."
+msgstr "Łączy lub rozdziela Hyperpipe’y w trzech kierunkach bez spowalniania, do 60 000 m³ na minutę."
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,TJunctionName"
+msgid "Hyper T-Junction"
+msgstr "Rozgałęzienie Hyper (T)"
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,ValveInfo"
+msgid "Limits the flow through it to anything up to 60,000 m³ per minute; 0 closes it. Fluid passes one way only."
+msgstr "Ogranicza przepływ do dowolnej wartości, maks. 60 000 m³ na minutę; 0 go zamyka. Płyn płynie tylko w jedną stronę."
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,ValveName"
+msgid "Hyper Valve"
+msgstr "Zawór Hyper"
 

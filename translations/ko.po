@@ -11,6 +11,41 @@ msgstr ""
 "Plural-Forms: nplurals=1; plural=0;\n"
 
 #: Hyperpipes.cpp
+msgctxt "Hyperpipes,BoxCancel"
+msgid "Cancel"
+msgstr "취소"
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,BoxDetails"
+msgid "Pipe details"
+msgstr "파이프 세부 정보"
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,BoxHint"
+msgid "{0} to {1}. Sets every Flux pipe joined to this one; junctions and pumps end the run."
+msgstr "{0}~{1}. 연결된 모든 Flux 파이프에 적용됩니다. 라인은 접합부와 펌프에서 끊깁니다."
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,BoxHintOverflow"
+msgid "0 to 60,000, and 0 to 100%. Shut while the pipe or buffer feeding it is less full than that; open, it lets through up to the limit. On a junction's side branch it takes only what the main line can't."
+msgstr "0~60,000 및 0~100%. 공급하는 파이프나 완충기가 이 비율보다 덜 차 있으면 닫혀 있고, 열리면 한도까지 흘려보냅니다. 접합부의 분기 쪽에 설치하면 본선이 감당하지 못하는 양만 받습니다."
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,BoxHintValve"
+msgid "0 to 60,000; 0 closes the valve. Fluid passes one way only."
+msgstr "0~60,000, 0이면 밸브를 닫습니다. 유체는 한 방향으로만 흐릅니다."
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,BoxKeys"
+msgid "Enter to set · E or Esc to close"
+msgstr "Enter로 설정 · E 또는 Esc로 닫기"
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,BoxLabel"
+msgid "FLOW LIMIT (M³ PER MINUTE)"
+msgstr "유량 한도(분당 M³)"
+
+#: Hyperpipes.cpp
 msgctxt "Hyperpipes,BoxNow"
 msgid "Current limit"
 msgstr "현재 한도"
@@ -26,9 +61,9 @@ msgid "{0} · OPENS AT {1}%"
 msgstr "{0} · {1}%에서 열림"
 
 #: Hyperpipes.cpp
-msgctxt "Hyperpipes,BoxLabel"
-msgid "FLOW LIMIT (M³ PER MINUTE)"
-msgstr "유량 한도(분당 M³)"
+msgctxt "Hyperpipes,BoxSet"
+msgid "Set limit"
+msgstr "한도 설정"
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,BoxThreshold"
@@ -36,64 +71,9 @@ msgid "OPENS WHEN WHAT FEEDS IT IS THIS FULL (%)"
 msgstr "열림 조건: 공급원이 찬 정도(%)"
 
 #: Hyperpipes.cpp
-msgctxt "Hyperpipes,BoxHintOverflow"
-msgid "0 to 60,000, and 0 to 100%. Shut while the pipe or buffer feeding it is less full than that; open, it lets through up to the limit. On a junction's side branch it takes only what the main line can't."
-msgstr "0~60,000 및 0~100%. 공급하는 파이프나 완충기가 이 비율보다 덜 차 있으면 닫혀 있고, 열리면 한도까지 흘려보냅니다. 접합부의 분기 쪽에 설치하면 본선이 감당하지 못하는 양만 받습니다."
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,BoxHintValve"
-msgid "0 to 60,000; 0 closes the valve. Fluid passes one way only."
-msgstr "0~60,000, 0이면 밸브를 닫습니다. 유체는 한 방향으로만 흐릅니다."
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,BoxHint"
-msgid "{0} to {1}. Sets every Flux pipe joined to this one; junctions and pumps end the run."
-msgstr "{0}~{1}. 연결된 모든 Flux 파이프에 적용됩니다. 라인은 접합부와 펌프에서 끊깁니다."
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,BoxSet"
-msgid "Set limit"
-msgstr "한도 설정"
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,BoxKeys"
-msgid "Enter to set · E or Esc to close"
-msgstr "Enter로 설정 · E 또는 Esc로 닫기"
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,BoxCancel"
-msgid "Cancel"
-msgstr "취소"
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,LookAtFlux"
-msgid "Set flow: {0} m³ per minute"
-msgstr "유량 설정: 분당 {0} m³"
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,LookAtFluxPrompt"
-msgid "{0}\n{1} m³ per minute"
-msgstr "{0}\n분당 {1} m³"
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,PipeInfo"
-msgid "Carries up to {0} m³ of fluid per minute.\nUsed to transport fluids."
-msgstr "분당 최대 {0} m³의 유체를 운송합니다.\n유체를 운송하는 데 사용됩니다."
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,PipeName"
-msgid "Hyperpipe Mk.{0}"
-msgstr "Hyperpipe Mk.{0}"
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,ResearchFirst"
-msgid "Unlocks the {0} (up to {1} m³ per minute), the Hyperjunction and T-Junction, the Hyperpump, the Hyper Valve and Overflow Valve, and the Hyper Fluid Buffers."
-msgstr "{0}(분당 최대 {1} m³), Hyper 접합부와 T형 접합부, Hyper 펌프, Hyper 밸브와 오버플로 밸브, Hyper 유체 완충기를 해금합니다."
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,ResearchInfo"
-msgid "Unlocks the {0}: up to {1} m³ of fluid per minute."
-msgstr "{0} 해금: 분당 최대 {1} m³의 유체를 운송합니다."
+msgctxt "Hyperpipes,BufferCapacityName"
+msgid "Hyper Fluid Buffer capacity (m³)"
+msgstr "Hyper 유체 완충기 용량(m³)"
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,BufferInfo"
@@ -101,109 +81,19 @@ msgid "Holds {0} m³ of fluid and fills or drains at up to 60,000 m³ per minute
 msgstr "{0} m³의 유체를 담을 수 있으며, 분당 최대 60,000 m³로 채우거나 비웁니다."
 
 #: Hyperpipes.cpp
-msgctxt "Hyperpipes,IndustrialBufferInfo"
-msgid "Holds {0} m³ of fluid and fills or drains at up to 60,000 m³ per minute."
-msgstr "{0} m³의 유체를 담을 수 있으며, 분당 최대 60,000 m³로 채우거나 비웁니다."
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,FluxName"
-msgid "Hyperpipe Flux"
-msgstr "Hyperpipe Flux"
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,FluxInfo"
-msgid "Carries up to {0} m³ of fluid per minute, at the limit you set: use it to set the limit of its whole run."
-msgstr "설정한 한도에 따라 분당 최대 {0} m³의 유체를 운송합니다. 사용하면 라인 전체의 한도를 설정할 수 있습니다."
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,JunctionName"
-msgid "Hyperjunction"
-msgstr "Hyper 접합부"
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,JunctionInfo"
-msgid "Joins or splits Hyperpipes without slowing them down, up to 60,000 m³ per minute."
-msgstr "유속을 떨어뜨리지 않고 Hyperpipe를 합치거나 나눕니다. 분당 최대 60,000 m³까지 처리합니다."
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,TJunctionName"
-msgid "Hyper T-Junction"
-msgstr "Hyper T형 접합부"
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,TJunctionInfo"
-msgid "Joins or splits Hyperpipes three ways without slowing them down, up to 60,000 m³ per minute."
-msgstr "유속을 떨어뜨리지 않고 Hyperpipe를 세 방향으로 합치거나 나눕니다. 분당 최대 60,000 m³까지 처리합니다."
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,PumpName"
-msgid "Hyperpump"
-msgstr "Hyper 펌프"
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,PumpInfo"
-msgid "Lifts fluid up to 50 m, as a Pipeline Pump Mk.2, at up to 60,000 m³ per minute."
-msgstr "파이프라인 펌프 Mk.2처럼 유체를 최대 50 m까지 끌어 올리며, 분당 최대 60,000 m³를 처리합니다."
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,ValveName"
-msgid "Hyper Valve"
-msgstr "Hyper 밸브"
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,ValveInfo"
-msgid "Limits the flow through it to anything up to 60,000 m³ per minute; 0 closes it. Fluid passes one way only."
-msgstr "통과하는 유량을 분당 최대 60,000 m³ 이내의 원하는 값으로 제한합니다. 0이면 닫힙니다. 유체는 한 방향으로만 흐릅니다."
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,OverflowName"
-msgid "Hyper Overflow Valve"
-msgstr "Hyper 오버플로 밸브"
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,OverflowInfo"
-msgid "Lets fluid through, up to the limit you set, only once the pipe or buffer feeding it is as full as you choose. On a junction's side branch it takes only what the main line can't."
-msgstr "공급하는 파이프나 완충기가 지정한 만큼 찼을 때만 설정한 한도까지 유체를 흘려보냅니다. 접합부의 분기 쪽에 설치하면 본선이 감당하지 못하는 양만 받습니다."
-
-#: Hyperpipes.cpp
 msgctxt "Hyperpipes,BufferName"
 msgid "Hyper Fluid Buffer"
 msgstr "Hyper 유체 완충기"
 
 #: Hyperpipes.cpp
-msgctxt "Hyperpipes,IndustrialBufferName"
-msgid "Hyper Industrial Fluid Buffer"
-msgstr "Hyper 산업용 유체 완충기"
+msgctxt "Hyperpipes,CapacityTip"
+msgid "How much fluid each of these buffers holds in this save, rounded to the nearest 10. Applies to every one straight away; lowering it spills whatever no longer fits."
+msgstr "이 저장 파일에서 해당 완충기 하나가 담을 수 있는 유체의 양입니다. 10 단위로 반올림됩니다. 모든 완충기에 즉시 적용되며, 값을 낮추면 넘치는 유체는 사라집니다."
 
 #: Hyperpipes.cpp
-msgctxt "Hyperpipes,ResearchFlux"
-msgid "Unlocks the {0}: you set each run's limit, up to {1} m³ per minute."
-msgstr "{0} 해금: 라인마다 분당 최대 {1} m³까지 한도를 직접 설정합니다."
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,ResearchTree"
-msgid "Hyperpipes"
-msgstr "Hyperpipes"
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,ResearchTreeBefore"
-msgid "Pipes far faster than Mk.2."
-msgstr "Mk.2보다 훨씬 빠른 파이프입니다."
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,ResearchTreeAfter"
-msgid "Pipes far faster than Mk.2, with a junction and a pump that keep up."
-msgstr "Mk.2보다 훨씬 빠른 파이프와 그 유량을 감당하는 접합부 및 펌프입니다."
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,Section"
-msgid "Hyperpipes"
-msgstr "Hyperpipes"
-
-#: Hyperpipes.cpp
-msgctxt "Hyperpipes,HyperTab"
-msgid "Hyper"
-msgstr "Hyper"
+msgctxt "Hyperpipes,ConfigDescription"
+msgid "Your own game's preferences; they change nothing for other players."
+msgstr "내 게임에만 적용되는 설정으로, 다른 플레이어에게는 영향을 주지 않습니다."
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,ConfigName"
@@ -211,9 +101,19 @@ msgid "Hyperpipes"
 msgstr "Hyperpipes"
 
 #: Hyperpipes.cpp
-msgctxt "Hyperpipes,ConfigDescription"
-msgid "Your own game's preferences; they change nothing for other players."
-msgstr "내 게임에만 적용되는 설정으로, 다른 플레이어에게는 영향을 주지 않습니다."
+msgctxt "Hyperpipes,FluxInfo"
+msgid "Carries up to {0} m³ of fluid per minute, at the limit you set: use it to set the limit of its whole run."
+msgstr "설정한 한도에 따라 분당 최대 {0} m³의 유체를 운송합니다. 사용하면 라인 전체의 한도를 설정할 수 있습니다."
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,FluxName"
+msgid "Hyperpipe Flux"
+msgstr "Hyperpipe Flux"
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,HyperTab"
+msgid "Hyper"
+msgstr "Hyper"
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,HyperTabName"
@@ -226,14 +126,14 @@ msgid "Off: Hyperpipes sit in the Logistics tab, just after the vanilla pipeline
 msgstr "꺼짐: Hyperpipes가 물류 탭에서 바닐라 파이프라인 바로 뒤에 표시됩니다.\n\n켜짐: 전용 Hyper 탭으로 이동합니다. Hyperbelt와 Hyperspawner가 설치되어 있으면 이 탭을 함께 사용합니다."
 
 #: Hyperpipes.cpp
-msgctxt "Hyperpipes,LimitName"
-msgid "Mk.{0} pipe flow (m³ per minute)"
-msgstr "Mk.{0} 파이프 유량(분당 m³)"
+msgctxt "Hyperpipes,IndustrialBufferInfo"
+msgid "Holds {0} m³ of fluid and fills or drains at up to 60,000 m³ per minute."
+msgstr "{0} m³의 유체를 담을 수 있으며, 분당 최대 60,000 m³로 채우거나 비웁니다."
 
 #: Hyperpipes.cpp
-msgctxt "Hyperpipes,BufferCapacityName"
-msgid "Hyper Fluid Buffer capacity (m³)"
-msgstr "Hyper 유체 완충기 용량(m³)"
+msgctxt "Hyperpipes,IndustrialBufferName"
+msgid "Hyper Industrial Fluid Buffer"
+msgstr "Hyper 산업용 유체 완충기"
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,IndustrialCapacityName"
@@ -241,17 +141,122 @@ msgid "Hyper Industrial Fluid Buffer capacity (m³)"
 msgstr "Hyper 산업용 유체 완충기 용량(m³)"
 
 #: Hyperpipes.cpp
+msgctxt "Hyperpipes,JunctionInfo"
+msgid "Joins or splits Hyperpipes without slowing them down, up to 60,000 m³ per minute."
+msgstr "유속을 떨어뜨리지 않고 Hyperpipe를 합치거나 나눕니다. 분당 최대 60,000 m³까지 처리합니다."
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,JunctionName"
+msgid "Hyperjunction"
+msgstr "Hyper 접합부"
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,LimitName"
+msgid "Mk.{0} pipe flow (m³ per minute)"
+msgstr "Mk.{0} 파이프 유량(분당 m³)"
+
+#: Hyperpipes.cpp
 msgctxt "Hyperpipes,LimitTip"
 msgid "How much fluid this tier carries per minute in this save, rounded to the nearest 100. Applies to every pipe of the tier straight away. Hyperjunctions, the Hyperpump and the Hyper buffers take up to 60,000."
 msgstr "이 저장 파일에서 해당 티어가 분당 운송하는 유체의 양입니다. 100 단위로 반올림됩니다. 해당 티어의 모든 파이프에 즉시 적용됩니다. Hyper 접합부, Hyper 펌프, Hyper 완충기는 60,000까지 처리합니다."
 
 #: Hyperpipes.cpp
-msgctxt "Hyperpipes,CapacityTip"
-msgid "How much fluid each of these buffers holds in this save, rounded to the nearest 10. Applies to every one straight away; lowering it spills whatever no longer fits."
-msgstr "이 저장 파일에서 해당 완충기 하나가 담을 수 있는 유체의 양입니다. 10 단위로 반올림됩니다. 모든 완충기에 즉시 적용되며, 값을 낮추면 넘치는 유체는 사라집니다."
+msgctxt "Hyperpipes,LookAtFlux"
+msgid "Set flow: {0} m³ per minute"
+msgstr "유량 설정: 분당 {0} m³"
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,LookAtFluxPrompt"
+msgid "{0}\n{1} m³ per minute"
+msgstr "{0}\n분당 {1} m³"
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,OverflowInfo"
+msgid "Lets fluid through, up to the limit you set, only once the pipe or buffer feeding it is as full as you choose. On a junction's side branch it takes only what the main line can't."
+msgstr "공급하는 파이프나 완충기가 지정한 만큼 찼을 때만 설정한 한도까지 유체를 흘려보냅니다. 접합부의 분기 쪽에 설치하면 본선이 감당하지 못하는 양만 받습니다."
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,OverflowName"
+msgid "Hyper Overflow Valve"
+msgstr "Hyper 오버플로 밸브"
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,PipeInfo"
+msgid "Carries up to {0} m³ of fluid per minute.\nUsed to transport fluids."
+msgstr "분당 최대 {0} m³의 유체를 운송합니다.\n유체를 운송하는 데 사용됩니다."
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,PipeName"
+msgid "Hyperpipe Mk.{0}"
+msgstr "Hyperpipe Mk.{0}"
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,PumpInfo"
+msgid "Lifts fluid up to 50 m, as a Pipeline Pump Mk.2, at up to 60,000 m³ per minute."
+msgstr "파이프라인 펌프 Mk.2처럼 유체를 최대 50 m까지 끌어 올리며, 분당 최대 60,000 m³를 처리합니다."
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,PumpName"
+msgid "Hyperpump"
+msgstr "Hyper 펌프"
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,ResearchFirst"
+msgid "Unlocks the {0} (up to {1} m³ per minute), the Hyperjunction and T-Junction, the Hyperpump, the Hyper Valve and Overflow Valve, and the Hyper Fluid Buffers."
+msgstr "{0}(분당 최대 {1} m³), Hyper 접합부와 T형 접합부, Hyper 펌프, Hyper 밸브와 오버플로 밸브, Hyper 유체 완충기를 해금합니다."
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,ResearchFlux"
+msgid "Unlocks the {0}: you set each run's limit, up to {1} m³ per minute."
+msgstr "{0} 해금: 라인마다 분당 최대 {1} m³까지 한도를 직접 설정합니다."
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,ResearchInfo"
+msgid "Unlocks the {0}: up to {1} m³ of fluid per minute."
+msgstr "{0} 해금: 분당 최대 {1} m³의 유체를 운송합니다."
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,ResearchTree"
+msgid "Hyperpipes"
+msgstr "Hyperpipes"
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,ResearchTreeAfter"
+msgid "Pipes far faster than Mk.2, with junctions, a pump, valves and buffers that keep up."
+msgstr "Mk.2보다 훨씬 빠른 파이프와 그 유량을 감당하는 접합부, 펌프, 밸브, 완충기입니다."
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,ResearchTreeBefore"
+msgid "Pipes far faster than Mk.2."
+msgstr "Mk.2보다 훨씬 빠른 파이프입니다."
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,Section"
+msgid "Hyperpipes"
+msgstr "Hyperpipes"
 
 #: Hyperpipes.h
 msgctxt "Hyperpipes,SettingsCategory"
 msgid "Hyperpipes"
 msgstr "Hyperpipes"
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,TJunctionInfo"
+msgid "Joins or splits Hyperpipes three ways without slowing them down, up to 60,000 m³ per minute."
+msgstr "유속을 떨어뜨리지 않고 Hyperpipe를 세 방향으로 합치거나 나눕니다. 분당 최대 60,000 m³까지 처리합니다."
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,TJunctionName"
+msgid "Hyper T-Junction"
+msgstr "Hyper T형 접합부"
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,ValveInfo"
+msgid "Limits the flow through it to anything up to 60,000 m³ per minute; 0 closes it. Fluid passes one way only."
+msgstr "통과하는 유량을 분당 최대 60,000 m³ 이내의 원하는 값으로 제한합니다. 0이면 닫힙니다. 유체는 한 방향으로만 흐릅니다."
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,ValveName"
+msgid "Hyper Valve"
+msgstr "Hyper 밸브"
 

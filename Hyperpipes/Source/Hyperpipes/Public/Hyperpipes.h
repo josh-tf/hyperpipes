@@ -11,6 +11,7 @@
 #include "FGSchematic.h"
 #include "Module/GameInstanceModule.h"
 #include "Module/GameWorldModule.h"
+#include "Online/PlayerInfoCache.h"
 #include "Resources/FGBuildingDescriptor.h"
 #include "Unlocks/FGUnlockRecipe.h"
 #include "Settings/FGUserSettingCategory.h"
@@ -139,6 +140,17 @@ struct FHyperpipesRecord
     bool operator==(const FHyperpipesRecord &Other) const { return Pipe == Other.Pipe && Limit == Other.Limit; }
 };
 
+/** The last Flux limit a player typed in: their new runs start at it. */
+USTRUCT()
+struct FHyperpipesPlayerLimit
+{
+    GENERATED_BODY()
+    UPROPERTY(SaveGame)
+    FPlayerInfoHandle Player;
+    UPROPERTY(SaveGame)
+    float Limit = 0.f;
+};
+
 /** A Hyper Valve's limit and, for an Overflow Valve, the fill of what feeds it at which it opens. The game's own copy of a
  *  valve's limit is capped at 600 m³/min by the valve itself every tick, so the mod keeps its own. */
 USTRUCT()
@@ -174,6 +186,10 @@ class HYPERPIPES_API AHyperpipesSubsystem : public AModSubsystem, public IFGSave
     /** Server: sets a whole run of connected Flux pipes to PerMinute (m³/min). A UFUNCTION so tests and other mods can call it. */
     UFUNCTION(BlueprintCallable, Category = "Hyperpipes")
     void SetRunLimit(class AFGBuildablePipeline *Pipe, float PerMinute);
+    /** Server: Player's new runs start at PerMinute from now on. */
+    void Remember(const FPlayerInfoHandle &Player, float PerMinute);
+    /** Server: gives a Flux pipe just built, or placed by a blueprint, its limit on the next tick: the game connects it and notes who built it first. */
+    void Queue(class AFGBuildable *Built);
     /** Server: the pieces a pipe was split or merged into keep its limit. */
     void Inherit(const class AFGBuildablePipeline *From, class AFGBuildablePipeline *To);
     /** A Hyper Valve's record, if it has been set. */
@@ -187,13 +203,20 @@ class HYPERPIPES_API AHyperpipesSubsystem : public AModSubsystem, public IFGSave
     UFUNCTION()
     void OnBuilt(class AFGBuildable *Buildable);
     UFUNCTION()
-    void OnRep_Shown();
+    void OnRep_Shown(const TArray<FHyperpipesRecord> &Before);
     UFUNCTION()
     void OnRep_Settings();
     /** Server: a Hyperpipes session setting changed; applies 0.25 s after a burst of changes (a dragged slider) ends. */
     void OnSetting(FString Id, FVariant Value);
     FTimerHandle SettingsTimer;
     void Place(class AFGBuildablePipeline *Pipe);
+    void PlaceQueued();
+    TArray<TWeakObjectPtr<class AFGBuildablePipeline>> Queued;
+    float NewRunLimit(const FPlayerInfoHandle &Player) const;
+#if HYPERPIPES_SELFTEST
+    friend struct FHyperpipesSelfTest;
+    FTimerHandle TestTimer;
+#endif
     void Record(class AFGBuildablePipeline *Pipe, float Limit);
     void Publish();
 
@@ -206,7 +229,10 @@ class HYPERPIPES_API AHyperpipesSubsystem : public AModSubsystem, public IFGSave
     /** This save's settings (tier limits in m³/min, then buffer capacities in m³), for clients; the host reads the save's. */
     UPROPERTY(ReplicatedUsing = OnRep_Settings)
     TArray<float> Settings;
-    /** Limit a new Flux run starts at: the last one anyone typed in (m³/s). A pipe built onto a run takes the run's. */
+    /** Limit a new Flux run starts at (m³/s): the last its builder typed in. A pipe built onto a run takes the run's. */
+    UPROPERTY(SaveGame)
+    TArray<FHyperpipesPlayerLimit> PlayerLimits;
+    /** The same for a player who has typed none, or whom the game can't identify. Saves up to 0.3.1 hold the last anyone typed. */
     UPROPERTY(SaveGame)
     float FluxLimit = 0.f;
     UPROPERTY(SaveGame)
@@ -250,6 +276,7 @@ class HYPERPIPES_API UHyperpipesFlowWidget : public UFGInteractWidget
   private:
     FReply Apply();
     FReply Close();
+    FReply Details();
     TSharedPtr<class SBox> ContentRoot;
     TSharedPtr<class SEditableTextBox> Field, ThresholdField;
     bool bClosing = false;

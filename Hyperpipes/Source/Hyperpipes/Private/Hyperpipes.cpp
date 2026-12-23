@@ -12,6 +12,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
 #include "EngineUtils.h"
+#include "FGBlueprintSubsystem.h"
 #include "FGBuildEffectActor.h"
 #include "FGBuildableSubsystem.h"
 #include "FGCharacterPlayer.h"
@@ -68,7 +69,7 @@ class FHyperpipesModule : public FDefaultGameModuleImpl
         LOCTABLE_NEW("Hyperpipes", "Hyperpipes");
         LOCTABLE_SETSTRING("Hyperpipes", "ResearchTree", "Hyperpipes");
         LOCTABLE_SETSTRING("Hyperpipes", "ResearchTreeBefore", "Pipes far faster than Mk.2.");
-        LOCTABLE_SETSTRING("Hyperpipes", "ResearchTreeAfter", "Pipes far faster than Mk.2, with a junction and a pump that keep up.");
+        LOCTABLE_SETSTRING("Hyperpipes", "ResearchTreeAfter", "Pipes far faster than Mk.2, with junctions, a pump, valves and buffers that keep up.");
     }
     virtual void ShutdownModule() override { FStringTableRegistry::Get().UnregisterStringTable("Hyperpipes"); }
 };
@@ -200,6 +201,16 @@ void ApplyLimit(AFGBuildablePipeline *Pipe, float Limit)
     Box.Content = FMath::Min(Box.Content, Box.MaxContent * (1.f + Box.MaxOverfillPct));
 }
 
+// A limit typed for a Flux run, in m³/s: a whole number of m³ a minute, held to the Flux's range.
+float ToFluxLimit(float PerMinute) { return FMath::RoundToFloat(FMath::Clamp(PerMinute, FluxMinPerMinute, FluxMaxPerMinute)) / 60.f; }
+
+// The limit an unrecorded Flux pipe already has of its own, 0 for none: a blueprint keeps it (SetUp marks mFlowLimit as saved).
+// Blueprint files are shared between players, so it is held to what the window allows.
+float OwnLimit(const AFGBuildablePipeline *Pipe)
+{
+    return IsFlux(Pipe) && FMath::IsFinite(Pipe->mFlowLimit) && Pipe->mFlowLimit != *LimitOf(Pipe) ? ToFluxLimit(Pipe->mFlowLimit * 60.f) : 0.f;
+}
+
 // The Flux pipe joined to a pipe end, if any.
 AFGBuildablePipeline *JoinedFlux(const UFGPipeConnectionComponent *End)
 {
@@ -306,6 +317,19 @@ const FFluidBox *InputBox(AFGBuildablePipelinePump *Valve)
 // A Hyper Valve's limit (m³/s) and threshold (0 to 1), from its record or the defaults.
 float ValveLimit(const FHyperpipesValveRecord *Record) { return Record && Record->Limit >= 0.f ? Record->Limit : AttachmentPerMinute / 60.f; }
 float ValveThreshold(const FHyperpipesValveRecord *Record) { return Record && Record->Threshold >= 0.f ? Record->Threshold : DefaultThreshold; }
+// What a valve itself saves of its settings, for blueprints: they copy a building's own properties, not our records. The limit
+// is the game's own setting. The threshold has none, so it rides on the flow below which a pump's status light shows standby: a
+// 0 to 1 the game reads for nothing else, and a valve has no light. SetUp marks it as saved, with -1 (none) on the class.
+const FFloatProperty *UserLimitProperty()
+{
+    static const FFloatProperty *Property = FindFProperty<FFloatProperty>(AFGBuildablePipelinePump::StaticClass(), TEXT("mUserFlowLimit"));
+    return Property;
+}
+FFloatProperty *CarriedThresholdProperty()
+{
+    static FFloatProperty *Property = FindFProperty<FFloatProperty>(AFGBuildablePipelinePump::StaticClass(), TEXT("mMinimumFlowPercentForStandby"));
+    return Property;
+}
 const FHyperpipesValveRecord *ValveRecord(const AFGBuildablePipelinePump *Valve)
 {
     const AHyperpipesSubsystem *Store = AHyperpipesSubsystem::Get(Valve);
@@ -335,7 +359,6 @@ void KeepPumpLimit(AFGBuildablePipelinePump *Pump, float Dt)
     if (!Limit)
         return;
     static const FFloatProperty *Default = FindFProperty<FFloatProperty>(AFGBuildablePipelinePump::StaticClass(), TEXT("mDefaultFlowLimit"));
-    static const FFloatProperty *User = FindFProperty<FFloatProperty>(AFGBuildablePipelinePump::StaticClass(), TEXT("mUserFlowLimit"));
     if (Default)
         Default->SetPropertyValue_InContainer(Pump, *Limit);
     float Flow = *Limit;
@@ -343,14 +366,28 @@ void KeepPumpLimit(AFGBuildablePipelinePump *Pump, float Dt)
     {
         const FHyperpipesValveRecord *Record = ValveRecord(Pump);
         const float Set = FMath::Min(ValveLimit(Record), *Limit);
-        if (User)
-            User->SetPropertyValue_InContainer(Pump, Record && Record->Limit >= 0.f ? Set : -1.f);
+        if (UserLimitProperty())
+            UserLimitProperty()->SetPropertyValue_InContainer(Pump, Record && Record->Limit >= 0.f ? Set : -1.f);
+        if (IsOverflow(Pump) && CarriedThresholdProperty())
+            CarriedThresholdProperty()->SetPropertyValue_InContainer(Pump, Record ? Record->Threshold : -1.f);
         Flow = Set;
         // A box's limit of 0 means unlimited to the simulation (FFluidBox); a shut Overflow Valve takes a trickle instead.
         if (IsOverflow(Pump) && Set > 0.f)
             Flow = FMath::Max(Set * Opening(Pump, ValveThreshold(Record), Dt), 0.001f);
     }
     Pump->GetFluidBox()->FlowLimit = Flow;
+}
+
+// A valve beginning play with no record but a limit of its own was placed by a blueprint: it keeps what it had there. Before its
+// first tick, which caps the game's copy at 600 and then puts it back to the record's (KeepPumpLimit).
+void AdoptValve(AFGBuildablePipelinePump *Valve)
+{
+    AHyperpipesSubsystem *Store = AHyperpipesSubsystem::Get(Valve);
+    const float Limit = UserLimitProperty() ? UserLimitProperty()->GetPropertyValue_InContainer(Valve) : -1.f;
+    if (!Store || !(Limit >= 0.f) || Store->FindValve(Valve))
+        return;
+    const float Threshold = IsOverflow(Valve) && CarriedThresholdProperty() ? CarriedThresholdProperty()->GetPropertyValue_InContainer(Valve) : -1.f;
+    Store->SetValve(Valve, Limit * 60.f, Threshold >= 0.f ? Threshold * 100.f : -1.f);
 }
 
 // Also its capacity from the settings, so a changed one reaches every buffer by its next tick.
@@ -405,9 +442,6 @@ void GiveBuildEffect(UClass *Buildable)
     if (!Sparse || CastChecked<AFGBuildable>(Defaults)->GetBuildableSparseData() || !CastChecked<AFGBuildable>(Vanilla)->GetBuildableSparseData())
         return;
     Sparse->CopyCompleteValue_InContainer(Defaults, Vanilla);
-    // New parts copy only the properties on a list made when the class loaded, while this one was still empty.
-    if (auto *Blueprint = Cast<UBlueprintGeneratedClass>(Buildable))
-        Blueprint->UpdateCustomPropertyListForPostConstruction();
 }
 
 UFGBuildEffectMaterialSwapAssetData *SwapOf(UMaterialInterface *Material)
@@ -580,6 +614,36 @@ TArray<FItemAmount> Items(std::initializer_list<TPair<const TCHAR *, int32>> Lis
     return Result;
 }
 
+// A number as typed, to the nearest whole one; -1 if it isn't one. Thousands separators differ by language: spaces and
+// apostrophes are ignored, and so is a point or comma with exactly three digits after it. One other is the decimal point.
+float TypedNumber(const FString &Text)
+{
+    FString Typed, Number;
+    for (const TCHAR Char : Text) // the no-break spaces are not "whitespace" to every platform
+        if (!FChar::IsWhitespace(Char) && Char != 0xA0 && !(Char >= 0x2000 && Char <= 0x200A) && Char != 0x202F && Char != TEXT('\'') && Char != 0x2019)
+            Typed.AppendChar(Char);
+    const auto IsDigit = [&Typed](int32 At) { return At < Typed.Len() && Typed[At] >= TEXT('0') && Typed[At] <= TEXT('9'); };
+    bool bPoint = false, bDigits = false;
+    for (int32 i = 0; i < Typed.Len(); ++i)
+    {
+        if (IsDigit(i))
+        {
+            Number.AppendChar(Typed[i]);
+            bDigits = true;
+        }
+        else if (Typed[i] != TEXT('.') && Typed[i] != TEXT(','))
+            return -1.f;
+        else if (!(IsDigit(i + 1) && IsDigit(i + 2) && IsDigit(i + 3) && !IsDigit(i + 4)))
+        {
+            if (bPoint)
+                return -1.f;
+            Number.AppendChar(TEXT('.'));
+            bPoint = true;
+        }
+    }
+    return bDigits ? FMath::RoundToFloat(FCString::Atof(*Number)) : -1.f;
+}
+
 FText Number(float Value) { return FText::AsNumber(FMath::RoundToInt(Value)); }
 FText PipeInfo(float PerMinute)
 {
@@ -636,11 +700,12 @@ void SetUp()
         Parts.Add({FString::Printf(TEXT("HyperpipeMk%d"), Tier + 1), 
                    TierName(Tier), PipeInfo(TierPerMinute[Tier]),
                    TierPerMinute[Tier], Build[Tier], Tier});
-    // A new Flux pipe runs at Mk.1's limit until a limit is typed in (AHyperpipesSubsystem::Place).
+    // A new Flux pipe runs at Mk.1's limit until a limit is typed in (AHyperpipesSubsystem::Place). Its class sits a hair above
+    // that: only a limit other than the class's is written to a blueprint, and a run typed at exactly 1,200 has to be.
     Parts.Add({TEXT("HyperpipeMk7"), NSLOCTEXT("Hyperpipes", "FluxName", "Hyperpipe Flux"),
                FText::Format(NSLOCTEXT("Hyperpipes", "FluxInfo", "Carries up to {0} m³ of fluid per minute, at the limit you set: use it to set the limit of its whole run."),
                              FText::AsNumber(int32(FluxMaxPerMinute))),
-               TierPerMinute[0], Build[Tiers], Tiers});
+               TierPerMinute[0] + .006f, Build[Tiers], Tiers});
     Parts.Add({TEXT("Hyperjunction"), NSLOCTEXT("Hyperpipes", "JunctionName", "Hyperjunction"),
                NSLOCTEXT("Hyperpipes", "JunctionInfo", "Joins or splits Hyperpipes without slowing them down, up to 60,000 m³ per minute."),
                AttachmentPerMinute, Items({{TEXT("AluminumPlate"), 4}, {TEXT("Plastic"), 4}}), 0});
@@ -710,6 +775,9 @@ void SetUp()
         {
             // Usable, so the crosshair shows the configure prompt and E reaches FluxUse.
             FluxClass = Buildable;
+            // The game saves no limit for a pipe. Saves have our records, but a blueprint holds only what the pipes themselves save.
+            if (FProperty *Own = AFGBuildablePipeline::StaticClass()->FindPropertyByName(TEXT("mFlowLimit")))
+                Own->SetPropertyFlags(CPF_SaveGame);
             if (const auto *Useable = FindFProperty<FBoolProperty>(AFGBuildable::StaticClass(), TEXT("mIsUseable")))
                 Useable->SetPropertyValue_InContainer(Defaults, true);
         }
@@ -718,12 +786,20 @@ void SetUp()
             if (!Buildable->IsChildOf<AFGBuildablePipelinePump>())
                 UE_LOG(LogHyperpipes, Error, TEXT("%s is not a pump; the game's valve has changed class"), *Part.Asset);
             (Part.Asset == TEXT("Hypervalve") ? ValveClass : OverflowClass) = Buildable;
+            if (IsOverflow(Defaults) && CarriedThresholdProperty())
+            {
+                CarriedThresholdProperty()->SetPropertyFlags(CPF_SaveGame);
+                CarriedThresholdProperty()->SetPropertyValue_InContainer(Defaults, -1.f);
+            }
             // Our window, should anything open the building's own (ValveUse opens it on use).
             if (const auto *Widget = FindFProperty<FSoftClassProperty>(AFGBuildable::StaticClass(), TEXT("mInteractWidgetSoftClass")))
                 Widget->SetPropertyValue_InContainer(Defaults, FSoftObjectPtr(UHyperpipesFlowWidget::StaticClass()));
         }
         SetText(Defaults, TEXT("mDisplayName"), Part.Name);
         SetText(Defaults, TEXT("mDescription"), Part.Description);
+        // New parts copy only the properties on a list made when the class loaded, before the changes above.
+        if (auto *Blueprint = Cast<UBlueprintGeneratedClass>(Buildable))
+            Blueprint->UpdateCustomPropertyListForPostConstruction();
         Descriptor->GetDefaultObject<UHyperpipesDescriptor>()->Setup(Buildable, VanillaDescriptor ? VanillaDescriptor->GetDefaultObject() : nullptr,
                                                                      Part.Name, Part.Description, Order + 1, Icon(Part.Asset));
         Recipe->GetDefaultObject<UHyperpipesRecipe>()->Setup(Descriptor, Part.Cost);
@@ -990,9 +1066,12 @@ void UHyperpipesGameInstanceModule::DispatchLifecycleEvent(ELifecyclePhase Phase
         const float *Limit = LimitOf(Pipe);
         if (!Limit)
             return;
+        const float Own = OwnLimit(Pipe);
         const AHyperpipesSubsystem *Store = IsFlux(Pipe) ? AHyperpipesSubsystem::Get(Pipe) : nullptr;
         if (const float *Known = Store ? Store->Find(Pipe) : nullptr)
             Limit = Known;
+        else if (Own > 0.f) // from a blueprint; recorded on the next tick (LoadStoredBlueprint, below)
+            Limit = &Own;
         VanillaVolume.Add(Pipe, Pipe->GetFluidBox()->MaxContent);
         Size(Pipe, *Limit);
     });
@@ -1009,6 +1088,14 @@ void UHyperpipesGameInstanceModule::DispatchLifecycleEvent(ELifecyclePhase Phase
         if (AHyperpipesSubsystem *Store = Merged && From.Num() ? AHyperpipesSubsystem::Get(Merged) : nullptr)
             Store->Inherit(From[0], Merged);
     });
+    // The game's "constructed" event doesn't fire for what a blueprint places, or loads into the designer.
+    SUBSCRIBE_METHOD_AFTER(AFGBlueprintSubsystem::LoadStoredBlueprint,
+                           [](AFGBlueprintSubsystem *Self, UFGBlueprintDescriptor *, const FTransform &, TArray<AFGBuildable *> &Spawned, bool bPreviewWorld,
+                              AFGBuildableBlueprintDesigner *, APawn *, AFGBlueprintProxy *, const TFunction<void(AFGBuildable *, int32)> &, const TFunction<void()> &) {
+                               if (AHyperpipesSubsystem *Store = bPreviewWorld ? nullptr : AHyperpipesSubsystem::Get(Self))
+                                   for (AFGBuildable *Buildable : Spawned)
+                                       Store->Queue(Buildable);
+                           });
     // Junctions and pumps (the pump's BeginPlay calls this first, then KeepPumpLimit fixes its limit each tick).
     SUBSCRIBE_METHOD_VIRTUAL(AFGBuildablePipelineAttachment::BeginPlay, GetMutableDefault<AFGBuildablePipelineJunction>(),
                              [](TCallScope<void (*)(AFGBuildablePipelineAttachment *)> &, AFGBuildablePipelineAttachment *Attachment) { Dress(Attachment); });
@@ -1018,6 +1105,8 @@ void UHyperpipesGameInstanceModule::DispatchLifecycleEvent(ELifecyclePhase Phase
                                            Scale(*Attachment->GetFluidBox(), *Limit, AttachmentVolume(Attachment));
                                        if (IsOverflow(Attachment))
                                            Openings.Add(Cast<AFGBuildablePipelinePump>(Attachment), 0.f);
+                                       if (IsValve(Attachment))
+                                           AdoptValve(Cast<AFGBuildablePipelinePump>(Attachment));
                                    });
     SUBSCRIBE_METHOD_VIRTUAL(AFGBuildablePipeReservoir::BeginPlay, GetMutableDefault<AFGBuildablePipeReservoir>(),
                              [](TCallScope<void (*)(AFGBuildablePipeReservoir *)> &, AFGBuildablePipeReservoir *Buffer) { Dress(Buffer); });
@@ -1062,6 +1151,10 @@ void UHyperpipesWorldModule::DispatchLifecycleEvent(ELifecyclePhase Phase)
     Super::DispatchLifecycleEvent(Phase);
 }
 
+#if HYPERPIPES_SELFTEST
+#include "SelfTest.inl"
+#endif
+
 AHyperpipesSubsystem::AHyperpipesSubsystem()
 {
     ReplicationPolicy = ESubsystemReplicationPolicy::SpawnOnServer_Replicate;
@@ -1102,6 +1195,9 @@ void AHyperpipesSubsystem::BeginPlay()
             Place(*It);
     Publish();
     UE_LOG(LogHyperpipes, Display, TEXT("%d Flux pipes on record"), Records.Num());
+#if HYPERPIPES_SELFTEST
+    GetWorldTimerManager().SetTimer(TestTimer, FTimerDelegate::CreateWeakLambda(this, [this] { FHyperpipesSelfTest::Run(this); }), 5.f, false);
+#endif
 }
 
 void AHyperpipesSubsystem::OnSetting(FString Id, FVariant Value)
@@ -1193,7 +1289,8 @@ void AHyperpipesSubsystem::Publish()
 {
     TArray<FHyperpipesRecord> Now;
     for (const FHyperpipesRecord &Record : Records)
-        if (IsValid(Record.Pipe) && Now.Num() < 2048)
+        // One at the default limit is what a client shows without a record.
+        if (IsValid(Record.Pipe) && !FMath::IsNearlyEqual(Record.Limit, *LimitOf(Record.Pipe), .001f) && Now.Num() < 2048)
             Now.Add(Record);
     if (Now != Shown)
         Shown = MoveTemp(Now);
@@ -1205,33 +1302,66 @@ void AHyperpipesSubsystem::Publish()
         ValvesShown = MoveTemp(NowValves);
 }
 
-// A Flux pipe with no record takes its run's limit, or the last one typed in, or Mk.1's.
+float AHyperpipesSubsystem::NewRunLimit(const FPlayerInfoHandle &Player) const
+{
+    for (const FHyperpipesPlayerLimit &Entry : PlayerLimits)
+        if (Entry.Player.IsSameAccount(Player))
+            return Entry.Limit;
+    return FluxLimit > 0.f ? FluxLimit : TierPerMinute[0] / 60.f;
+}
+
+void AHyperpipesSubsystem::Remember(const FPlayerInfoHandle &Player, float PerMinute)
+{
+    if (!HasAuthority() || !FMath::IsFinite(PerMinute))
+        return;
+    const float Limit = ToFluxLimit(PerMinute);
+    if (!Player.IsValid())
+    {
+        FluxLimit = Limit;
+        return;
+    }
+    FHyperpipesPlayerLimit *Entry = PlayerLimits.FindByPredicate([&](const FHyperpipesPlayerLimit &Known) { return Known.Player.IsSameAccount(Player); });
+    if (!Entry)
+        Entry = &PlayerLimits.AddDefaulted_GetRef();
+    Entry->Player = Player;
+    Entry->Limit = Limit;
+}
+
+// A Flux pipe with no record: one from a blueprint brings its own limit. A pipe built onto a run takes the run's; a new run
+// starts at its builder's last.
 void AHyperpipesSubsystem::Place(AFGBuildablePipeline *Pipe)
 {
     if (!IsFlux(Pipe) || Find(Pipe))
         return;
-    float Limit = FluxLimit > 0.f ? FluxLimit : *LimitOf(Pipe);
+    float Limit = OwnLimit(Pipe);
     for (const UFGPipeConnectionComponent *End : Pipe->GetPipeConnections()) // empty while it is still being spawned
-        if (const AFGBuildablePipeline *Next = JoinedFlux(End))
-            if (const float *Run = Find(Next))
-            {
-                Limit = *Run;
-                break;
-            }
-    Record(Pipe, Limit);
+        if (const AFGBuildablePipeline *Next = Limit > 0.f ? nullptr : JoinedFlux(End))
+        {
+            const float *Run = Find(Next);
+            Limit = Run ? *Run : OwnLimit(Next); // Next may be from the same blueprint, still waiting its turn
+        }
+    Record(Pipe, Limit > 0.f ? Limit : NewRunLimit(Pipe->BuiltBy));
 }
 
-void AHyperpipesSubsystem::OnBuilt(AFGBuildable *Buildable)
+void AHyperpipesSubsystem::OnBuilt(AFGBuildable *Buildable) { Queue(Buildable); }
+
+void AHyperpipesSubsystem::Queue(AFGBuildable *Built)
 {
-    // Next tick: the build event can come before the new pipe is connected, and its run's limit comes through its ends.
-    if (auto *Pipe = Cast<AFGBuildablePipeline>(Buildable); IsFlux(Pipe))
-        GetWorldTimerManager().SetTimerForNextTick(FTimerDelegate::CreateWeakLambda(this, [this, Weak = TWeakObjectPtr<AFGBuildablePipeline>(Pipe)] {
-            if (Weak.IsValid())
-            {
-                Place(Weak.Get());
-                Publish();
-            }
-        }));
+    auto *Pipe = Cast<AFGBuildablePipeline>(Built);
+    if (!HasAuthority() || !IsFlux(Pipe))
+        return;
+    if (Queued.IsEmpty())
+        GetWorldTimerManager().SetTimerForNextTick(this, &AHyperpipesSubsystem::PlaceQueued);
+    Queued.Add(Pipe);
+}
+
+void AHyperpipesSubsystem::PlaceQueued()
+{
+    for (const TWeakObjectPtr<AFGBuildablePipeline> &Pipe : Queued)
+        if (Pipe.IsValid())
+            Place(Pipe.Get());
+    Queued.Reset();
+    Publish(); // walks every record, so once for a whole blueprint
 }
 
 void AHyperpipesSubsystem::Inherit(const AFGBuildablePipeline *From, AFGBuildablePipeline *To)
@@ -1249,13 +1379,13 @@ void AHyperpipesSubsystem::SetRunLimit(AFGBuildablePipeline *Pipe, float PerMinu
 {
     if (!HasAuthority() || !IsValid(Pipe) || !IsFlux(Pipe) || !FMath::IsFinite(PerMinute))
         return;
-    FluxLimit = FMath::RoundToFloat(FMath::Clamp(PerMinute, FluxMinPerMinute, FluxMaxPerMinute)) / 60.f;
+    const float Limit = ToFluxLimit(PerMinute);
     // The run: every Flux pipe joined end to end with this one. Junctions, pumps, machines and other tiers end it.
     TArray<AFGBuildablePipeline *> Run{Pipe};
     TSet<AFGBuildablePipeline *> Seen{Pipe};
     for (int32 i = 0; i < Run.Num(); ++i)
     {
-        Record(Run[i], FluxLimit);
+        Record(Run[i], Limit);
         for (const UFGPipeConnectionComponent *End : Run[i]->GetPipeConnections())
             if (AFGBuildablePipeline *Next = JoinedFlux(End); Next && !Seen.Contains(Next))
             {
@@ -1264,12 +1394,15 @@ void AHyperpipesSubsystem::SetRunLimit(AFGBuildablePipeline *Pipe, float PerMinu
             }
     }
     Publish();
-    UE_LOG(LogHyperpipes, Display, TEXT("Flux run of %d set to %.0f m³/min"), Run.Num(), FluxLimit * 60.f);
+    UE_LOG(LogHyperpipes, Display, TEXT("Flux run of %d set to %.0f m³/min"), Run.Num(), Limit * 60.f);
 }
 
 // Clients: each Flux pipe's limit, for the look-at text, the window and the flow gauge. Runs again as pipes come into range.
-void AHyperpipesSubsystem::OnRep_Shown()
+void AHyperpipesSubsystem::OnRep_Shown(const TArray<FHyperpipesRecord> &Before)
 {
+    for (const FHyperpipesRecord &Record : Before) // back at the default, unless it is still listed
+        if (IsValid(Record.Pipe))
+            ApplyLimit(Record.Pipe, *LimitOf(Record.Pipe));
     for (const FHyperpipesRecord &Record : Shown)
         if (Record.Pipe)
             ApplyLimit(Record.Pipe, Record.Limit);
@@ -1283,8 +1416,13 @@ void UHyperpipesRemoteCallObject::GetLifetimeReplicatedProps(TArray<FLifetimePro
 
 void UHyperpipesRemoteCallObject::Server_SetLimit_Implementation(AFGBuildablePipeline *Pipe, float PerMinute)
 {
-    if (AHyperpipesSubsystem *Store = AHyperpipesSubsystem::Get(this))
-        Store->SetRunLimit(Pipe, PerMinute);
+    AHyperpipesSubsystem *Store = AHyperpipesSubsystem::Get(this);
+    if (!Store || !IsValid(Pipe) || !IsFlux(Pipe))
+        return;
+    // The handle the game marks what this player builds with (AFGBuildable::BuiltBy).
+    const AFGCharacterPlayer *Player = GetOwnerPlayerCharacter();
+    Store->Remember(Player ? Player->GetPlayerInfoHandle() : FPlayerInfoHandle(), PerMinute);
+    Store->SetRunLimit(Pipe, PerMinute);
 }
 
 void UHyperpipesRemoteCallObject::Server_SetValve_Implementation(AFGBuildablePipelinePump *Valve, float PerMinute, float ThresholdPercent)
@@ -1435,6 +1573,8 @@ TSharedRef<SWidget> UHyperpipesFlowWidget::RebuildWidget()
                  : FText::Format(NSLOCTEXT("Hyperpipes", "BoxHint", "{0} to {1}. Sets every Flux pipe joined to this one; junctions and pumps end the run."),
                                  FText::AsNumber(int32(FluxMinPerMinute)), FText::AsNumber(int32(FluxMaxPerMinute))),
         12, TextMuted)];
+    if (!bValve)
+        Body->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(0, 12, 0, 0)[Action(NSLOCTEXT("Hyperpipes", "BoxDetails", "Pipe details"), [this] { return Details(); })];
     const auto Footer = Surface(
         SNew(SHorizontalBox) +
             SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 14, 0)[SNew(SBox).MinDesiredWidth(140)[Action(NSLOCTEXT("Hyperpipes", "BoxSet", "Set limit"), [this] { return Apply(); }, true)]] +
@@ -1460,14 +1600,8 @@ void UHyperpipesFlowWidget::NativeConstruct()
 
 FReply UHyperpipesFlowWidget::Apply()
 {
-    // Digits only: limits are whole numbers, and thousands separators differ by language. Empty: leave it as it is (-1).
-    const auto Number = [](const TSharedPtr<SEditableTextBox> &Box) {
-        FString Digits;
-        for (const TCHAR Char : Box ? Box->GetText().ToString() : FString())
-            if (FChar::IsDigit(Char))
-                Digits.AppendChar(Char);
-        return Digits.IsEmpty() ? -1.f : FCString::Atof(*Digits);
-    };
+    // Empty, or not a number: leave it as it is (-1).
+    const auto Number = [](const TSharedPtr<SEditableTextBox> &Box) { return Box ? TypedNumber(Box->GetText().ToString()) : -1.f; };
     const float PerMinute = Number(Field);
     auto *Player = Cast<AFGPlayerController>(GetOwningPlayer());
     auto *Remote = Player ? Player->GetRemoteCallObjectOfClass<UHyperpipesRemoteCallObject>() : nullptr;
@@ -1476,6 +1610,20 @@ FReply UHyperpipesFlowWidget::Apply()
     else if (auto *Pipe = Remote && PerMinute >= 0.f ? Cast<AFGBuildablePipeline>(mInteractObject) : nullptr)
         Remote->Server_SetLimit(Pipe, PerMinute);
     return Close();
+}
+
+// The game's own window for a pipe: its flow reading and flush buttons.
+FReply UHyperpipesFlowWidget::Details()
+{
+    auto *Pipe = Cast<AFGBuildablePipeline>(mInteractObject);
+    AFGHUD *HUD = GetOwningPlayer() ? Cast<AFGHUD>(GetOwningPlayer()->GetHUD()) : nullptr;
+    const auto *Widget = FindFProperty<FSoftClassProperty>(AFGBuildable::StaticClass(), TEXT("mInteractWidgetSoftClass"));
+    UClass *Window = Widget && IsValid(Pipe) ? Cast<UClass>(Widget->GetPropertyValue_InContainer(Pipe).LoadSynchronous()) : nullptr;
+    if (!HUD || !Window)
+        return FReply::Handled();
+    Close();
+    HUD->OpenInteractUI(Window, Pipe);
+    return FReply::Handled();
 }
 
 FReply UHyperpipesFlowWidget::Close()
