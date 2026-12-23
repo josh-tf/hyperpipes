@@ -14,5 +14,8 @@ public class Hyperpipes : ModuleRules
             "NavigationSystem", "AIModule", "GameplayTasks", "RenderCore", "CinematicCamera",
             "Foliage", "GameplayTags", "EnhancedInput"
         });
+        // scripts/self-test.sh: the in-game checks (Private/SelfTest.inl) are compiled into test builds only.
+        bool SelfTest = System.Environment.GetEnvironmentVariable("HYPERPIPES_SELFTEST") == "1";
+        PublicDefinitions.Add("HYPERPIPES_SELFTEST=" + (SelfTest ? "1" : "0"));
     }
 }
