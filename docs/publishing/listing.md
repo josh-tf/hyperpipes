@@ -41,6 +41,8 @@ Raising a pipe's flow limit isn't enough on its own: the pipe itself, and the ga
 1. Research **Hyperpipe Mk.1** in the MAM. It also unlocks the junctions, pump, valves and buffers.
 2. Build them from the build menu's **Hyperpipes** section, after the Mk.2 pipes in Logistics.
 
+**Upgrading.** Build a Hyperjunction, Hyper T-Junction, valve or Hyper Fluid Buffer straight over the vanilla part it's based on: its pipes and fluid stay, and a valve keeps its limit. Aim at a buffer's side, as its top is for stacking. A Hyper Valve and an Overflow Valve can replace each other too. Pipes upgrade the same way, as the game's do. Pumps can't be built over yet: dismantle those first.
+
 Prefer one place for them all? Turn on **Show in the Hyper build menu tab** in pause menu > **Mods** > **Hyperpipes**. It's shared with Hyperbelt and Hyperspawner.
 
 ## Pipes

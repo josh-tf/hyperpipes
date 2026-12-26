@@ -1,4 +1,5 @@
 #include "Hyperpipes.h"
+#include "HyperpipesHologram.h"
 #include "Buildables/FGBuildablePipeline.h"
 #include "Buildables/FGBuildablePipelineAttachment.h"
 #include "Buildables/FGBuildablePipelineJunction.h"
@@ -20,6 +21,7 @@
 #include "FGHUD.h"
 #include "FGInputLibrary.h"
 #include "FGPipeConnectionComponent.h"
+#include "FGPipeSubsystem.h"
 #include "FGPlayerController.h"
 #include "FGResearchTree.h"
 #include "GameFramework/GameModeBase.h"
@@ -664,6 +666,77 @@ FText BufferInfo(int32 Buffer, float Capacity)
 
 UClass *Load(const FString &Asset) { return LoadClass<UObject>(nullptr, *FString::Printf(TEXT("/Hyperpipes/%s.%s_C"), *Asset, *Asset)); }
 
+/** May a part of class New be built over what is aimed at? The game's part it is based on, or another of ours on the same one (a Hyper
+ * Valve and an Overflow Valve). */
+AFGBuildableFactory *UpgradeTarget(const FHitResult &Hit, const UClass *New)
+{
+    AActor *Aimed = Hit.GetActor();
+    if (!New || !IsValid(Aimed) || Aimed->GetClass() == New)
+        return nullptr;
+    const UClass *Base = New->GetSuperClass();
+    return Aimed->GetClass() == Base || (LimitOf(Aimed) && Aimed->GetClass()->GetSuperClass() == Base) ? Cast<AFGBuildableFactory>(Aimed) : nullptr;
+}
+
+/** Server: a part built over Old takes over its pipes, the fluid in it and a valve's settings. The game moves belts and power lines only,
+ * and Old goes right after this. */
+void CarryOver(AFGBuildableFactory *Old, AFGBuildableFactory *New)
+{
+    if (!Old || !New || !New->HasAuthority() || !LimitOf(New))
+        return;
+    auto *From = Cast<IFGFluidIntegrantInterface>(Old), *To = Cast<IFGFluidIntegrantInterface>(New);
+    AFGPipeSubsystem *Networks = AFGPipeSubsystem::Get(New->GetWorld());
+    if (!From || !To || !Networks)
+        return;
+    TInlineComponentArray<UFGPipeConnectionComponent *> Pipes(Old);
+    for (UFGPipeConnectionComponent *Pipe : Pipes)
+    {
+        UFGPipeConnectionComponentBase *Other = Pipe->GetConnection();
+        auto *Ours = FindObjectFast<UFGPipeConnectionComponent>(New, Pipe->GetFName()); // both are the same part of the game's
+        if (!Other || !Ours || Ours->IsConnected())
+            continue;
+        Pipe->ClearConnection();
+        Ours->SetConnection(Other);
+    }
+    // It joined a network of its own as it began, with no pipes yet: again, now they are there.
+    if (New->HasActorBegunPlay())
+        Networks->UnregisterFluidIntegrant(To), Networks->RegisterFluidIntegrant(To);
+    FFluidBox &Was = *From->GetFluidBox(), &Is = *To->GetFluidBox();
+    const float Moved = FMath::Min(Was.Content, FMath::Max(0.f, Is.MaxContent - Is.Content));
+    Is.Content += Moved, Was.Content -= Moved;
+    auto *OldValve = Cast<AFGBuildablePipelinePump>(Old), *NewValve = Cast<AFGBuildablePipelinePump>(New);
+    AHyperpipesSubsystem *Store = OldValve && IsValve(New) ? AHyperpipesSubsystem::Get(New) : nullptr;
+    const FHyperpipesValveRecord *Record = Store ? Store->FindValve(OldValve) : nullptr;
+    const float Limit = Record ? Record->Limit : OldValve ? OldValve->GetUserFlowLimit() : -1.f, Threshold = Record ? Record->Threshold : -1.f;
+    if (Store && Limit >= 0.f)
+        Store->SetValve(NewValve, Limit * 60.f, Threshold >= 0.f ? Threshold * 100.f : -1.f);
+}
+
+/** The hologram that can be built over other parts, for each of the game's that can't. ponytail: not the pump's, a Blueprint that draws the
+ * head lift; ours would lose that drawing. */
+void SetHologram(UObject *Defaults)
+{
+    const FClassProperty *Field = FindFProperty<FClassProperty>(AFGBuildable::StaticClass(), TEXT("mHologramClass"));
+    const UObject *Was = Field ? Field->GetObjectPropertyValue_InContainer(Defaults) : nullptr;
+    UClass *Ours = Was == AFGPipelineJunctionHologram::StaticClass()     ? AHyperpipesJunctionHologram::StaticClass()
+                   : Was == AFGPipelineAttachmentHologram::StaticClass() ? AHyperpipesValveHologram::StaticClass()
+                   : Was == AFGPipeReservoirHologram::StaticClass()      ? AHyperpipesBufferHologram::StaticClass()
+                                                                         : nullptr;
+    if (Ours)
+        Field->SetObjectPropertyValue_InContainer(Defaults, Ours);
+    else if (!Defaults->IsA<AFGBuildablePipeline>())
+        UE_LOG(LogHyperpipes, Display, TEXT("%s keeps the hologram %s: it isn't built over other parts"), *Defaults->GetClass()->GetName(), *GetNameSafe(Was));
+}
+
+template <class T> bool Aim(T *Hologram, TObjectPtr<AFGBuildableFactory> &Target, AFGBuildableFactory *Aimed)
+{
+    Target = Aimed;
+    if (Aimed)
+        Hologram->SetActorTransform(Aimed->GetActorTransform());
+    return Aimed != nullptr;
+}
+// A buffer's top is for stacking on.
+bool OnTop(const FHitResult &Hit) { return Hit.ImpactNormal.Z > .5; }
+
 // Names, descriptions, limits, costs and unlocks onto the generated classes.
 void SetUp()
 {
@@ -769,6 +842,7 @@ void SetUp()
         Limits.Add(Buildable, Limit);
         UObject *Defaults = Buildable->GetDefaultObject();
         GiveBuildEffect(Buildable);
+        SetHologram(Defaults);
         if (auto *Pipe = Cast<AFGBuildablePipeline>(Defaults))
             Pipe->mFlowLimit = Limit;
         if (Part.Research == Tiers)
@@ -1075,6 +1149,11 @@ void UHyperpipesGameInstanceModule::DispatchLifecycleEvent(ELifecyclePhase Phase
         VanillaVolume.Add(Pipe, Pipe->GetFluidBox()->MaxContent);
         Size(Pipe, *Limit);
     });
+    // One body for every hologram of ours, as none has a construct of its own. It runs before the old part is dismantled.
+    SUBSCRIBE_METHOD_VIRTUAL_AFTER(AFGBuildableHologram::Construct, GetMutableDefault<AFGPipelineJunctionHologram>(),
+                                   [](AActor *const &Built, AFGBuildableHologram *Hologram, TArray<AActor *> &, FNetConstructionID) {
+                                       CarryOver(Cast<AFGBuildableFactory>(Hologram->GetUpgradedActor()), Cast<AFGBuildableFactory>(Built));
+                                   });
     SUBSCRIBE_METHOD_VIRTUAL(AFGBuildable::OnUse_Implementation, GetMutableDefault<AFGBuildablePipeline>(), &FluxUse);
     SUBSCRIBE_METHOD_VIRTUAL(AFGBuildable::GetLookAtDecription_Implementation, GetMutableDefault<AFGBuildablePipeline>(), &FluxLookAt);
     SUBSCRIBE_METHOD_VIRTUAL(AFGBuildable::OnUse_Implementation, GetMutableDefault<AFGBuildablePipelinePump>(), &ValveUse);
@@ -1165,6 +1244,63 @@ AHyperpipesSubsystem *AHyperpipesSubsystem::Get(const UObject *Context)
     UWorld *World = Context ? Context->GetWorld() : nullptr;
     USubsystemActorManager *Manager = World ? World->GetSubsystem<USubsystemActorManager>() : nullptr;
     return Manager ? Manager->GetSubsystemActor<AHyperpipesSubsystem>() : nullptr;
+}
+
+void AHyperpipesJunctionHologram::GetLifetimeReplicatedProps(TArray<FLifetimeProperty> &OutLifetimeProps) const
+{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(AHyperpipesJunctionHologram, mUpgradeTarget);
+}
+bool AHyperpipesJunctionHologram::IsValidHitResult(const FHitResult &Hit) const { return UpgradeTarget(Hit, mBuildClass) || Super::IsValidHitResult(Hit); }
+bool AHyperpipesJunctionHologram::TryUpgrade(const FHitResult &Hit)
+{
+    if (!Aim(this, mUpgradeTarget, UpgradeTarget(Hit, mBuildClass)))
+        return false;
+    // Not also into the pipe aimed at just before.
+    mSnappedPipe = nullptr;
+    mSnappedConnectionComponent = nullptr;
+    return true;
+}
+void AHyperpipesJunctionHologram::CheckValidPlacement()
+{
+    if (mUpgradeTarget)
+        AFGBuildableHologram::CheckValidPlacement();
+    else
+        Super::CheckValidPlacement();
+}
+
+void AHyperpipesValveHologram::GetLifetimeReplicatedProps(TArray<FLifetimeProperty> &OutLifetimeProps) const
+{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(AHyperpipesValveHologram, mUpgradeTarget);
+}
+bool AHyperpipesValveHologram::IsValidHitResult(const FHitResult &Hit) const { return UpgradeTarget(Hit, mBuildClass) || Super::IsValidHitResult(Hit); }
+bool AHyperpipesValveHologram::TryUpgrade(const FHitResult &Hit)
+{
+    if (!Aim(this, mUpgradeTarget, UpgradeTarget(Hit, mBuildClass)))
+        return false;
+    // Not also into the pipe aimed at just before.
+    mSnappedPipe = nullptr;
+    mSnappedConnectionComponent = nullptr;
+    return true;
+}
+void AHyperpipesValveHologram::CheckValidPlacement()
+{
+    if (mUpgradeTarget)
+        AFGBuildableHologram::CheckValidPlacement();
+    else
+        Super::CheckValidPlacement();
+}
+
+void AHyperpipesBufferHologram::GetLifetimeReplicatedProps(TArray<FLifetimeProperty> &OutLifetimeProps) const
+{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(AHyperpipesBufferHologram, mUpgradeTarget);
+}
+bool AHyperpipesBufferHologram::IsValidHitResult(const FHitResult &Hit) const { return (!OnTop(Hit) && UpgradeTarget(Hit, mBuildClass)) || Super::IsValidHitResult(Hit); }
+bool AHyperpipesBufferHologram::TryUpgrade(const FHitResult &Hit)
+{
+    return Aim(this, mUpgradeTarget, (OnTop(Hit) ? nullptr : UpgradeTarget(Hit, mBuildClass)));
 }
 
 void AHyperpipesSubsystem::GetLifetimeReplicatedProps(TArray<FLifetimeProperty> &OutLifetimeProps) const

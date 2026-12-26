@@ -2,6 +2,10 @@
 // the world starts: builds Flux pipes for made-up players and Hyper Valves, splits and merges some, puts them in a blueprint and places
 // it, and logs "SELFTEST pass/FAIL" lines, ending with "SELFTEST done". On a save made after that and loaded again, checks every limit
 // came back, ending with "SELFTEST loaded". Never ship it.
+#include "FGCharacterPlayer.h"
+#include "FGConstructDisqualifier.h"
+#include "FGDismantleInterface.h"
+
 struct FHyperpipesSelfTest
 {
     static void Check(bool bPass, const FString &What) { UE_LOG(LogHyperpipes, Display, TEXT("SELFTEST %s: %s"), bPass ? TEXT("pass") : TEXT("FAIL"), *What); }
@@ -83,6 +87,81 @@ struct FHyperpipesSelfTest
         Check(Joined(Valves) == TEXT("0/-1%, 0/-1%, 15000/-1%, 15000/-1%, 9000/5%, 9000/5%, 9000/75%, 9000/75%, none, none, none, none"),
               FString(When) + TEXT(" valves: ") + Joined(Valves));
     }
+    /** Asset built over Old as the build gun does it: the real hologram aimed at Old's side, then the same steps in the same order. */
+    static AFGBuildable *BuildOver(AFGBuildable *Old, const FString &Asset, FString &Why)
+    {
+        UWorld *World = Old->GetWorld();
+        FActorSpawnParameters Always;
+        Always.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+        UClass *Body = LoadClass<AFGCharacterPlayer>(nullptr, TEXT("/Game/FactoryGame/Character/Player/Char_Player.Char_Player_C"));
+        const FTransform At = Old->GetActorTransform();
+        auto *By = World->SpawnActor<AFGCharacterPlayer>(Body, At.GetLocation() + FVector(0, 0, 5000), FRotator::ZeroRotator, Always);
+        AFGHologram *H = By ? AFGHologram::SpawnHologramFromRecipe(Load(TEXT("Recipe_") + Asset), By, At.GetLocation(), By) : nullptr;
+        AFGBuildable *New = nullptr;
+        if (H)
+        {
+            H->UpdateHologramPlacement(FHitResult(Old, Old->FindComponentByClass<UPrimitiveComponent>(), At.GetLocation() + FVector(0, 0, 100), FVector::ForwardVector));
+            H->ValidatePlacementAndCost(By->GetInventory());
+            TArray<TSubclassOf<UFGConstructDisqualifier>> Against;
+            H->GetConstructDisqualifiers(Against);
+            for (const TSubclassOf<UFGConstructDisqualifier> &Each : Against)
+                if (!Each->GetName().Contains(TEXT("Unaffordable")) && !Each->GetName().Contains(TEXT("Initializing"))) // the test player carries nothing, and the hologram is a frame old
+                    Why += Each->GetName() + TEXT(" ");
+            if (H->GetUpgradedActor() == Old && Why.IsEmpty())
+            {
+                IFGDismantleInterface::Execute_PreUpgrade(Old);
+                TArray<AActor *> Children;
+                New = Cast<AFGBuildable>(H->Construct(Children, FNetConstructionID()));
+                if (New)
+                {
+                    IFGDismantleInterface::Execute_Upgrade(Old, New);
+                    IFGDismantleInterface::Execute_Dismantle(Old);
+                }
+            }
+            else
+                Why += FString::Printf(TEXT("%s aims at %s"), *H->GetClass()->GetName(), *GetNameSafe(H->GetUpgradedActor()));
+            H->Destroy();
+        }
+        if (By)
+            By->Destroy();
+        return New && New->GetActorTransform().Equals(At, .1f) ? New : nullptr;
+    }
+    /** Each part over the game's own, and an Overflow Valve over a Hyper Valve: it keeps its pipe, the fluid in it and a valve's limit. */
+    static void Swap(AHyperpipesSubsystem *Store, const FVector &At)
+    {
+        UWorld *World = Store->GetWorld();
+        const auto Spawn = [World](UClass *Class, const FVector &Where) {
+            const FTransform T(FRotator::ZeroRotator, Where);
+            AFGBuildable *Out = AFGBuildableSubsystem::Get(World)->BeginSpawnBuildable(Class, T);
+            Out->FinishSpawning(T);
+            return Out;
+        };
+        const TPair<const TCHAR *, const TCHAR *> Parts[] = {{TEXT("Hyperjunction"), nullptr}, {TEXT("HyperjunctionT"), nullptr}, {TEXT("Hypervalve"), nullptr},
+                                                             {TEXT("HypervalveOverflow"), TEXT("Hypervalve")}, {TEXT("Hyperbuffer"), nullptr}, {TEXT("HyperbufferIndustrial"), nullptr}};
+        int32 Spot = 0;
+        for (const auto &[Asset, Over] : Parts)
+        {
+            UClass *Class = Load(FString(TEXT("Build_")) + Asset);
+            AFGBuildable *Old = Spawn(Over ? Load(FString(TEXT("Build_")) + Over) : Class->GetSuperClass(), At + FVector(0, 5000 * Spot++, 0));
+            auto *End = Old->FindComponentByClass<UFGPipeConnectionComponent>();
+            AFGBuildablePipeline *Joined = Pipe(World, End->GetComponentLocation(), Player(104));
+            Joined->GetPipeConnection0()->SetConnection(End);
+            Cast<IFGFluidIntegrantInterface>(Old)->GetFluidBox()->Content = .5f;
+            auto *OldValve = Cast<AFGBuildablePipelinePump>(Old);
+            if (OldValve)
+                Over ? Store->SetValve(OldValve, 300.f, -1.f) : OldValve->SetUserFlowLimit(5.f); // 300 a minute either way
+            FString Why;
+            AFGBuildable *New = BuildOver(Old, Asset, Why);
+            const UFGPipeConnectionComponentBase *To = Joined->GetPipeConnection0()->GetConnection();
+            const float Holds = New ? Cast<IFGFluidIntegrantInterface>(New)->GetFluidBox()->Content : -1.f;
+            const FHyperpipesValveRecord *Set = New && OldValve ? Store->FindValve(Cast<AFGBuildablePipelinePump>(New)) : nullptr;
+            const float Limit = Set ? Set->Limit * 60.f : -1.f;
+            Check(New && New->GetClass() == Class && To && To->GetOwner() == New && FMath::IsNearlyEqual(Holds, .5f, .01f) && (!OldValve || FMath::IsNearlyEqual(Limit, 300.f, 1.f)),
+                  FString::Printf(TEXT("%s built over %s: pipe to %s, holds %.2f of 0.50, limit %.0f %s"), Asset, *GetNameSafe(Old->GetClass()), *GetNameSafe(To ? To->GetOwner() : nullptr), Holds, Limit, *Why));
+            Joined->Destroy();
+            (New ? New : Old)->Destroy();
+        }
+    }
     static void Run(AHyperpipesSubsystem *Store)
     {
         const FPlayerInfoHandle A = Player(101), B = Player(102), C = Player(103);
@@ -95,6 +174,7 @@ struct FHyperpipesSelfTest
             return;
         }
         Typed();
+        Swap(Store, FVector(0, 60000, 60000));
         if (const auto *Widget = FindFProperty<FSoftClassProperty>(AFGBuildable::StaticClass(), TEXT("mInteractWidgetSoftClass")))
         {
             const FString Path = Widget->GetPropertyValue_InContainer(FluxClass->GetDefaultObject()).ToString();

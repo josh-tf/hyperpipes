@@ -15,6 +15,8 @@ Built for Satisfactory 1.2.6 (CL520140) with SML 3.12.1. Windows client, plus Wi
 1. Research the **Hyperpipes** tree in the MAM, one tier at a time. Mk.1 also unlocks the Hyperjunction, Hyper T-Junction, Hyperpump, Hyper Valve, Hyper Overflow Valve and Hyper Fluid Buffers.
 2. Build them from the build menu's **Hyperpipes** section, after the Mk.2 pipes in Logistics. Prefer them in one place? Pause menu > **Mods** > **Hyperpipes** > **Show in the Hyper build menu tab** moves them to their own **Hyper** tab, shared with Hyperbelt and Hyperspawner when installed.
 
+**Upgrading.** Build a Hyperjunction, Hyper T-Junction, valve or Hyper Fluid Buffer straight over the vanilla part it's based on: its pipes and fluid stay, and a valve keeps its limit. Aim at a buffer's side, as its top is for stacking. A Hyper Valve and an Overflow Valve can replace each other too. Pipes upgrade the same way, as the game's do. Pumps can't be built over yet: dismantle those first.
+
 | Tier | Default limit | Research (MAM) | Pipe |
 | --- | --- | --- | --- |
 | Mk.1 | 1,200 m³/min | 100 Alclad Aluminum Sheet, 200 Plastic, 25 Computer | 1 Alclad Aluminum Sheet, 1 Plastic |
