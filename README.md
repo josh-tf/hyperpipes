@@ -38,6 +38,31 @@ Pipe costs are per piece, scaled by length as the game's own pipes are.
 
 **Settings.** Each tier's limit (600 to 60,000 m³ a minute) and each Hyper buffer's capacity (100 to 20,000 m³, and 100 to 100,000 for the industrial one) are per-save sliders under **Mod Savegame Settings** in the pause menu, in a Hyperpipes section. The tables show the defaults. A change applies to every pipe or buffer straight away; lowering a capacity spills what no longer fits.
 
+**Costs.** The save has one more setting, **Research and build costs**, under pause menu > **Mod Savegame Settings**. It applies straight away, to every player:
+
+- **Standard:** the costs above. Changes other mods make to them, such as ContentLib patches, are kept.
+- **Early game:** parts you can make much sooner, in the table below.
+- **Free:** no parts needed. Research is still done in order.
+
+| Early game | Research (MAM) | Pipe |
+| --- | --- | --- |
+| Mk.1 | 100 Copper Sheet | 2 Copper Sheet |
+| Mk.2 | 200 Copper Sheet, 50 Plastic | 2 Copper Sheet, 1 Plastic |
+| Mk.3 | 100 Steel Beam, 100 Plastic | 1 Steel Beam, 1 Plastic |
+| Mk.4 | 50 Encased Industrial Beam, 100 Plastic | 1 Encased Industrial Beam |
+| Mk.5 | 100 Alclad Aluminum Sheet | 1 Alclad Aluminum Sheet |
+| Mk.6 | 200 Alclad Aluminum Sheet, 100 Aluminum Casing | 1 Alclad Aluminum Sheet, 1 Aluminum Casing |
+| Flux | 200 Alclad Aluminum Sheet, 100 Aluminum Casing | 1 Alclad Aluminum Sheet, 1 Aluminum Casing |
+| Hyperjunction | with Mk.1 | 5 Copper Sheet |
+| Hyper T-Junction | with Mk.1 | 4 Copper Sheet |
+| Hyperpump | with Mk.1 | 5 Copper Sheet, 2 Motor |
+| Hyper Valve | with Mk.1 | 5 Copper Sheet, 1 Rotor |
+| Hyper Overflow Valve | with Mk.1 | 5 Copper Sheet, 2 Rotor |
+| Hyper Fluid Buffer | with Mk.1 | 20 Copper Sheet, 5 Steel Beam |
+| Hyper Industrial Fluid Buffer | with Mk.1 | 40 Copper Sheet, 20 Steel Beam |
+
+Dismantling gives back what a building costs at the time, not what you paid.
+
 ![Hyperpipe Mk.1 to Mk.6 and the Flux](docs/media/lineup-pipes.png)
 
 **The Hyperpipe Flux** has no fixed limit. Use a placed one (the interact key) and type a limit from 600 to 60,000 m³ a minute: every Flux pipe joined to it takes that limit, up to the next junction or pump. E or Esc closes the window, and **Pipe details** in it opens the game's own pipe window, with the flow reading and the flush buttons. A Flux built onto a run takes that run's limit; one built on its own starts at the last limit you typed in (each player has their own). The save keeps each run's limit, and blueprints keep the limits of the Flux pipes, Hyper Valves and Overflow Valves in them.

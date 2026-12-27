@@ -101,6 +101,31 @@ msgid "Hyperpipes"
 msgstr "Hyperpipes"
 
 #: Hyperpipes.cpp
+msgctxt "Hyperpipes,CostsEarly"
+msgid "Early game"
+msgstr "Frühes Spiel"
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,CostsFree"
+msgid "Free"
+msgstr "Kostenlos"
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,CostsName"
+msgid "Research and build costs"
+msgstr "Forschungs- und Baukosten"
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,CostsStandard"
+msgid "Standard"
+msgstr "Standard"
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,CostsTip"
+msgid "What this mod's research and buildings cost in this save. Applies straight away.\n\nStandard: the normal costs.\n\nEarly game: parts you can make much sooner.\n\nFree: no parts needed. Research is still done in order.\n\nDismantling gives back what a building costs at the time, not what you paid."
+msgstr "Was Forschung und Gebäude dieser Mod in diesem Spielstand kosten. Gilt sofort.\n\nStandard: die normalen Kosten.\n\nFrühes Spiel: Teile, die du viel früher herstellen kannst.\n\nKostenlos: keine Teile nötig. Geforscht wird weiterhin der Reihe nach.\n\nBeim Demontieren bekommst du zurück, was ein Gebäude in dem Moment kostet, nicht was du bezahlt hast."
+
+#: Hyperpipes.cpp
 msgctxt "Hyperpipes,FluxInfo"
 msgid "Carries up to {0} m³ of fluid per minute, at the limit you set: use it to set the limit of its whole run."
 msgstr "Transportiert bis zu {0} m³ Flüssigkeit pro Minute, begrenzt durch dein Limit: Interagiere damit, um das Limit des ganzen Strangs festzulegen."

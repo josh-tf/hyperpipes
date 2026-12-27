@@ -101,6 +101,31 @@ msgid "Hyperpipes"
 msgstr "Hyperpipes"
 
 #: Hyperpipes.cpp
+msgctxt "Hyperpipes,CostsEarly"
+msgid "Early game"
+msgstr "序盤"
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,CostsFree"
+msgid "Free"
+msgstr "無料"
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,CostsName"
+msgid "Research and build costs"
+msgstr "研究と建設のコスト"
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,CostsStandard"
+msgid "Standard"
+msgstr "標準"
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,CostsTip"
+msgid "What this mod's research and buildings cost in this save. Applies straight away.\n\nStandard: the normal costs.\n\nEarly game: parts you can make much sooner.\n\nFree: no parts needed. Research is still done in order.\n\nDismantling gives back what a building costs at the time, not what you paid."
+msgstr "このセーブデータでの、このMODの研究と建物のコスト。すぐに反映される。\n\n標準：通常のコスト。\n\n序盤：ずっと早い段階で作れるパーツ。\n\n無料：パーツは不要。研究はこれまでどおり順番に進める。\n\n解体で戻るのは支払った分ではなく、その時点での建物のコスト。"
+
+#: Hyperpipes.cpp
 msgctxt "Hyperpipes,FluxInfo"
 msgid "Carries up to {0} m³ of fluid per minute, at the limit you set: use it to set the limit of its whole run."
 msgstr "設定した上限に従い、毎分最大{0} m³の液体を輸送する。使用すると、ライン全体の上限を設定できる。"

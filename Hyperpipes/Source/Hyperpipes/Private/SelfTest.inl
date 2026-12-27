@@ -173,6 +173,7 @@ struct FHyperpipesSelfTest
             UE_LOG(LogHyperpipes, Display, TEXT("SELFTEST loaded"));
             return;
         }
+        HyperCosts::Test(Store->GetWorld(), CostsKey, 21, [](bool bPass, const FString &What) { Check(bPass, What); });
         Typed();
         Swap(Store, FVector(0, 60000, 60000));
         if (const auto *Widget = FindFProperty<FSoftClassProperty>(AFGBuildable::StaticClass(), TEXT("mInteractWidgetSoftClass")))

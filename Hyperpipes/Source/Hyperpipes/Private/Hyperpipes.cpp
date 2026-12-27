@@ -1,5 +1,6 @@
 #include "Hyperpipes.h"
 #include "HyperpipesHologram.h"
+#include "HyperCosts.h"
 #include "Buildables/FGBuildablePipeline.h"
 #include "Buildables/FGBuildablePipelineAttachment.h"
 #include "Buildables/FGBuildablePipelineJunction.h"
@@ -737,6 +738,7 @@ template <class T> bool Aim(T *Hologram, TObjectPtr<AFGBuildableFactory> &Target
 // A buffer's top is for stacking on.
 bool OnTop(const FHitResult &Hit) { return Hit.ImpactNormal.Z > .5; }
 
+const TCHAR *const CostsKey = TEXT("Hyperpipes.Costs"); // session setting: HyperCosts.h
 // Names, descriptions, limits, costs and unlocks onto the generated classes.
 void SetUp()
 {
@@ -804,6 +806,35 @@ void SetUp()
                BufferInfo(1, DefaultSettings[Tiers + 1]),
                AttachmentPerMinute, Items({{TEXT("AluminumPlate"), 20}, {TEXT("Plastic"), 20}, {TEXT("Computer"), 2}}), 0});
 
+    // The Early game choice of the costs setting (HyperCosts.h): the pipes by tier, then the other parts in
+    // the order they were added.
+    const TArray<FItemAmount> EarlyResearch[Kinds] = {
+        Items({{TEXT("CopperSheet"), 100}}),
+        Items({{TEXT("CopperSheet"), 200}, {TEXT("Plastic"), 50}}),
+        Items({{TEXT("SteelPlate"), 100}, {TEXT("Plastic"), 100}}),
+        Items({{TEXT("SteelPlateReinforced"), 50}, {TEXT("Plastic"), 100}}),
+        Items({{TEXT("AluminumPlate"), 100}}),
+        Items({{TEXT("AluminumPlate"), 200}, {TEXT("AluminumCasing"), 100}}),
+        Items({{TEXT("AluminumPlate"), 200}, {TEXT("AluminumCasing"), 100}}),
+    };
+    const TArray<FItemAmount> EarlyBuild[] = {
+        Items({{TEXT("CopperSheet"), 2}}),
+        Items({{TEXT("CopperSheet"), 2}, {TEXT("Plastic"), 1}}),
+        Items({{TEXT("SteelPlate"), 1}, {TEXT("Plastic"), 1}}),
+        Items({{TEXT("SteelPlateReinforced"), 1}}),
+        Items({{TEXT("AluminumPlate"), 1}}),
+        Items({{TEXT("AluminumPlate"), 1}, {TEXT("AluminumCasing"), 1}}),
+        Items({{TEXT("AluminumPlate"), 1}, {TEXT("AluminumCasing"), 1}}),
+        Items({{TEXT("CopperSheet"), 5}}),
+        Items({{TEXT("CopperSheet"), 4}}),
+        Items({{TEXT("CopperSheet"), 5}, {TEXT("Motor"), 2}}),
+        Items({{TEXT("CopperSheet"), 5}, {TEXT("Rotor"), 1}}),
+        Items({{TEXT("CopperSheet"), 5}, {TEXT("Rotor"), 2}}),
+        Items({{TEXT("CopperSheet"), 20}, {TEXT("SteelPlate"), 5}}),
+        Items({{TEXT("CopperSheet"), 40}, {TEXT("SteelPlate"), 20}}),
+    };
+    check(Parts.Num() == UE_ARRAY_COUNT(EarlyBuild));
+
     UHyperpipesUnlock *Unlocks[Kinds] = {};
     for (int32 Tier = 0; Tier < Kinds; ++Tier)
     {
@@ -822,6 +853,7 @@ void SetUp()
                                           Parts[Tier].Name, FText::AsNumber(int32(FluxMaxPerMinute)))
                           : ResearchInfo(Tier, TierPerMinute[Tier]),
             Research[Tier], Icon(Parts[Tier].Asset));
+        HyperCosts::Add(Schematic, EarlyResearch[Tier]);
     }
     for (int32 Order = 0; Order < Parts.Num(); ++Order)
     {
@@ -877,6 +909,7 @@ void SetUp()
         Descriptor->GetDefaultObject<UHyperpipesDescriptor>()->Setup(Buildable, VanillaDescriptor ? VanillaDescriptor->GetDefaultObject() : nullptr,
                                                                      Part.Name, Part.Description, Order + 1, Icon(Part.Asset));
         Recipe->GetDefaultObject<UHyperpipesRecipe>()->Setup(Descriptor, Part.Cost);
+        HyperCosts::Add(Recipe, EarlyBuild[Order]);
         Unlocks[Part.Research]->Add(Recipe);
         UE_LOG(LogHyperpipes, Display, TEXT("%s: %.0f m³/min"), *Part.Name.ToString(), Part.PerMinute);
     }
@@ -1083,6 +1116,20 @@ void UHyperpipesGameInstanceModule::PlaceInMenu()
 
 void UHyperpipesGameInstanceModule::DispatchLifecycleEvent(ELifecyclePhase Phase)
 {
+    if (Phase == ELifecyclePhase::CONSTRUCTION)
+    {
+        // Costs go on in this first phase, before ContentLib's recipe and schematic patches (its Blueprint module applies them in
+        // this same phase, and SML runs C++ modules first). Any later and ours would overwrite them.
+        SetUp();
+        ApplySettings(DefaultSettings, nullptr);
+    }
+    if (Phase == ELifecyclePhase::INITIALIZATION)
+        SessionSettings.Add(HyperCosts::Create(this, CostsKey, UHyperpipesSettingsCategory::StaticClass(), float(SettingCount),
+            NSLOCTEXT("Hyperpipes", "CostsName", "Research and build costs"),
+            NSLOCTEXT("Hyperpipes", "CostsTip", "What this mod's research and buildings cost in this save. Applies straight away.\n\nStandard: the normal costs.\n\nEarly game: "
+                                "parts you can make much sooner.\n\nFree: no parts needed. Research is still done in order.\n\nDismantling gives "
+                                "back what a building costs at the time, not what you paid."),
+            {NSLOCTEXT("Hyperpipes", "CostsStandard", "Standard"), NSLOCTEXT("Hyperpipes", "CostsEarly", "Early game"), NSLOCTEXT("Hyperpipes", "CostsFree", "Free")}));
     if (Phase == ELifecyclePhase::INITIALIZATION)
         // One slider per setting under pause menu > Mod Savegame Settings (and on the new game screen); SML stores them in
         // the save. Registered by Super below.
@@ -1120,8 +1167,6 @@ void UHyperpipesGameInstanceModule::DispatchLifecycleEvent(ELifecyclePhase Phase
     }
     if (Phase != ELifecyclePhase::INITIALIZATION)
         return;
-    SetUp();
-    ApplySettings(DefaultSettings, nullptr);
     // Every time a world's game mode starts (the server's; clients get the host's from AHyperpipesSubsystem): this save's
     // settings, before its pipes start moving fluid.
     FGameModeEvents::GameModeInitializedEvent.AddWeakLambda(this, [](AGameModeBase *GameMode) {

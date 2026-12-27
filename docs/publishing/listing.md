@@ -28,6 +28,8 @@ Six new tiers of pipe, built on the game's Mk.2 pipe with their own tier marking
 
 Unlocks through the **Hyperpipes** research tree in the MAM.
 
+**Costs too high for where you are?** Each save can switch to **Early game** or **Free** costs with **Research and build costs**, in pause menu > Mod Savegame Settings.
+
 ## How it's different
 
 Raising a pipe's flow limit isn't enough on its own: the pipe itself, and the game's junctions, pumps and buffers, still hold the run back. Hyperpipes fixes each of them:
