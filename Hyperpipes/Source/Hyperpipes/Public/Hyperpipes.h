@@ -67,10 +67,19 @@ class HYPERPIPES_API UHyperpipesSubCategory : public UFGBuildSubCategory
     GENERATED_BODY()
   public:
     UHyperpipesSubCategory();
-    /** Places the section a hair after Vanilla's. */
+    /** Places our sections a hair after Vanilla's. */
     static void Follow(TSubclassOf<UFGCategory> Vanilla);
     /** Inline: just after the vanilla section (Follow). In the Hyper tab: after Hyperbelt's sections. */
     static void Place(bool InHyperTab);
+};
+
+/** The section after it: junctions, the pump, valves and buffers. */
+UCLASS()
+class HYPERPIPES_API UHyperpipesFittingsSubCategory : public UHyperpipesSubCategory
+{
+    GENERATED_BODY()
+  public:
+    UHyperpipesFittingsSubCategory();
 };
 
 UCLASS(Blueprintable)
