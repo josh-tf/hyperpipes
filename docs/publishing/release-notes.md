@@ -1,20 +1,13 @@
-Choose what the mod costs in each save: Standard, Early game or Free. Beta: keep a backup of your saves.
+The pipe fittings have their own section in the build menu. Beta: keep a backup of your saves.
 
-## New
+## Changed
 
-- **Research and build costs:** a setting under pause menu > **Mod Savegame Settings**. It applies straight away, to every player.
-- **Standard:** the same costs as before. This is the default.
-- **Early game:** parts you can make much sooner. For example, a Hyperpipe Mk.1 costs 2 Copper Sheet, and its research 100 Copper Sheet. [All the Early game costs](https://github.com/josh-tf/hyperpipes#readme).
-- **Free:** no parts needed. Research is still done in order.
+- **Hyperpipe Fittings:** the Hyperjunctions, Hyperpump, valves and buffers move out of the **Hyperpipes** section into their own, right after it. The pipes stay where they were.
 
-Dismantling gives back what a building costs at the time, not what you paid. ContentLib patches apply on Standard.
-
-## Fixed
-
-- **Recipe and research changes from other mods:** Hyperpipes set its own costs after ContentLib had applied its patches, so yours were overwritten. They now stay.
+The Hyper tab is the option under pause menu > **Mods** > **Hyperpipes** > **Show in the Hyper build menu tab**, off by default. Its new order needs this round's versions of the other Hyper mods too: with older ones, some sections are out of place until you update them.
 
 ## Install
 
-This version isn't on ficsit.app yet, so Satisfactory Mod Manager still installs an older one. To get it now, download the zip for your platform (`Hyperpipes-0.5.0-Windows.zip`, `-WindowsServer.zip` or `-LinuxServer.zip`) and extract it into `FactoryGame/Mods/Hyperpipes`. `Hyperpipes-0.5.0.zip` holds all three, for mod managers.
+This version isn't on ficsit.app yet. To get it now, download the zip for your platform (`Hyperpipes-0.6.0-Windows.zip`, `-WindowsServer.zip` or `-LinuxServer.zip`) and extract it into `FactoryGame/Mods/Hyperpipes`. `Hyperpipes-0.6.0.zip` holds all three, for mod managers.
 
 Built for Satisfactory 1.2.6 with SML 3.12.1. Use the same mod version on the server and every client.
