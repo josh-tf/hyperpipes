@@ -175,6 +175,15 @@ struct FHyperpipesSelfTest
         }
         HyperCosts::Test(Store->GetWorld(), CostsKey, 21, [](bool bPass, const FString &What) { Check(bPass, What); });
         Typed();
+        const auto Section = [](const TCHAR *Asset) {
+            TArray<TSubclassOf<UFGCategory>> Out;
+            UFGItemDescriptor::GetSubCategories(Load(FString(TEXT("Desc_")) + Asset), Out);
+            return Out.Num() == 1 ? Out[0].Get() : nullptr;
+        };
+        UClass *Fittings = UHyperpipesFittingsSubCategory::StaticClass(), *Pipes = UHyperpipesSubCategory::StaticClass();
+        const float After = UFGCategory::GetMenuPriority(Fittings) - UFGCategory::GetMenuPriority(Pipes);
+        Check(Section(TEXT("HyperpipeMk1")) == Pipes && Section(TEXT("HyperpipeMk7")) == Pipes && Section(TEXT("Hyperpump")) == Fittings && Section(TEXT("Hyperbuffer")) == Fittings && After > 0.f && After < 1.f,
+              TEXT("menu: pipes in Hyperpipes, the pump and buffer in the fittings section after it"));
         Swap(Store, FVector(0, 60000, 60000));
         if (const auto *Widget = FindFProperty<FSoftClassProperty>(AFGBuildable::StaticClass(), TEXT("mInteractWidgetSoftClass")))
         {

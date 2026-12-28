@@ -1015,7 +1015,7 @@ void UHyperpipesDescriptor::Setup(UClass *Buildable, const UObject *VanillaDescr
     if (!mSubCategories.IsEmpty() && mSubCategories[0])
     {
         UHyperpipesSubCategory::Follow(mSubCategories[0]);
-        mSubCategories = {UHyperpipesSubCategory::StaticClass()};
+        mSubCategories = {Buildable->IsChildOf<AFGBuildablePipeline>() ? UHyperpipesSubCategory::StaticClass() : UHyperpipesFittingsSubCategory::StaticClass()};
     }
     InlineCategory = mCategory;
 }
@@ -1026,18 +1026,22 @@ void UHyperpipesDescriptor::PlaceInMenu(bool InHyperTab)
 }
 
 UHyperpipesSubCategory::UHyperpipesSubCategory() { mDisplayName = NSLOCTEXT("Hyperpipes", "Section", "Hyperpipes"); }
+UHyperpipesFittingsSubCategory::UHyperpipesFittingsSubCategory() { mDisplayName = NSLOCTEXT("Hyperpipes", "SectionFittings", "Hyperpipe Fittings"); }
 void UHyperpipesSubCategory::Follow(TSubclassOf<UFGCategory> Vanilla)
 {
     // The menu sorts sections by priority, lowest first; a hair above the vanilla section puts ours straight after it.
     // ponytail: assumes no vanilla section sits within 0.01 of another (as Hyperbelt).
-    GetMutableDefault<UHyperpipesSubCategory>()->mMenuPriority = Vanilla.GetDefaultObject()->GetMenuPriorityFromInstance() + 0.01f;
+    const float After = Vanilla.GetDefaultObject()->GetMenuPriorityFromInstance();
+    GetMutableDefault<UHyperpipesSubCategory>()->mMenuPriority = After + 0.01f;
+    GetMutableDefault<UHyperpipesFittingsSubCategory>()->mMenuPriority = After + 0.02f;
 }
 void UHyperpipesSubCategory::Place(bool InHyperTab)
 {
-    // Order in the Hyper tab: Hyperbelt's Hyperbelts (1) and Hyperlifts (2), Hyperpipes (3), Hyperspawner's Spawners (4).
+    // Order in the Hyper tab: Hyperbelt's Hyperbelts (1) and Hyperlifts (2), Hyperpipes (3) and its fittings (3.5), then the other mods' (10 on).
     float &Priority = GetMutableDefault<UHyperpipesSubCategory>()->mMenuPriority;
     static const float Inline = Priority;  // Follow's, kept for switching back
     Priority = InHyperTab ? 3.f : Inline;
+    GetMutableDefault<UHyperpipesFittingsSubCategory>()->mMenuPriority = InHyperTab ? 3.5f : Inline + 0.01f;
 }
 
 UHyperpipesHyperCategory::UHyperpipesHyperCategory()

@@ -260,6 +260,11 @@ msgctxt "Hyperpipes,Section"
 msgid "Hyperpipes"
 msgstr "Hyperpipes"
 
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,SectionFittings"
+msgid "Hyperpipe Fittings"
+msgstr "Hyperpipe部品"
+
 #: Hyperpipes.h
 msgctxt "Hyperpipes,SettingsCategory"
 msgid "Hyperpipes"
