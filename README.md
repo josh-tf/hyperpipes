@@ -4,7 +4,7 @@
 
 [![Get it on ficsit.app](https://img.shields.io/badge/Get%20it%20on-ficsit.app-f28a1e?style=for-the-badge)](https://ficsit.app/mod/Hyperpipes)
 
-An unofficial [Satisfactory](https://www.satisfactorygame.com/) mod, a companion to [Hyperbelt](https://github.com/josh-tf/hyperbelt). Six tiers of pipe, from 1,200 up to 60,000 m³ of fluid a minute by default (each tier's limit is a setting), plus the Flux, whose limit you type into each run, and junctions, a pump, valves and fluid buffers that keep up with all of them.
+An unofficial [Satisfactory](https://www.satisfactorygame.com/) mod, a companion to [Hyperbelt](https://github.com/josh-tf/hyperbelt): higher capacity pipes in seven additional tiers. Mk.1 to Mk.6 carry from 1,200 up to 60,000 m³ of fluid a minute by default (each tier's limit is a setting), and you type the Flux's limit into each run. Junctions, a pump, valves and fluid buffers keep up with all of them.
 
 Built for Satisfactory 1.2.6 (CL520140) with SML 3.12.1. Windows client, plus Windows and Linux dedicated servers. In beta.
 
@@ -95,6 +95,8 @@ The translations are AI-made, so some lines may sound wrong. Fixes and new langu
 - **By email:** send the English line and your better version to `satisfactory (at) josh.tf`.
 
 ## See also
+
+Hyperpipes is part of **[the Hyper series](https://github.com/josh-tf/hyper-series)**. That page shows all the mods and how they work together.
 
 - **[Hyperbelt](https://ficsit.app/mod/Hyperbelt)** ([GitHub](https://github.com/josh-tf/hyperbelt)): six tiers of belt and lift plus the Flux, up to 240,000 items a minute.
 - **[Hypermachines](https://ficsit.app/mod/Hypermachines)** ([GitHub](https://github.com/josh-tf/hypermachines)): every production machine, extractor and generator in six tiers plus the Flux, up to 240,000 items a minute.
