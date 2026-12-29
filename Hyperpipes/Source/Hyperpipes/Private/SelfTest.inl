@@ -2,6 +2,7 @@
 // the world starts: builds Flux pipes for made-up players and Hyper Valves, splits and merges some, puts them in a blueprint and places
 // it, and logs "SELFTEST pass/FAIL" lines, ending with "SELFTEST done". On a save made after that and loaded again, checks every limit
 // came back, ending with "SELFTEST loaded". Never ship it.
+#include "FGBlueprintFunctionLibrary.h"
 #include "FGCharacterPlayer.h"
 #include "FGConstructDisqualifier.h"
 #include "FGDismantleInterface.h"
@@ -72,6 +73,23 @@ struct FHyperpipesSelfTest
             {TEXT("1.2.3"), -1}, {TEXT("12a"), -1}, {TEXT("1e3"), -1}, {TEXT("."), -1}, {TEXT(" "), -1}, {TEXT(""), -1}};
         for (const auto &[Text, Want] : Cases)
             Check(TypedNumber(Text) == Want, FString::Printf(TEXT("typed \"%s\": %.0f (want %.0f)"), Text, TypedNumber(Text), Want));
+    }
+    /** Our material goes on the painted part of each of the game's meshes, never on a valve's window or a junction's far-off picture. */
+    static void Painted()
+    {
+        const struct { const TCHAR *Name; const FLook *Look; TArray<int32> Want; } Cases[] = {{TEXT("Hyperjunction"), &JunctionLook, {0}}, {TEXT("HyperjunctionT"), &TJunctionLook, {0, 1}},
+            {TEXT("Hyperpump"), &PumpLook, {0}}, {TEXT("Hypervalve"), &ValveLook, {1}}, {TEXT("HypervalveOverflow"), &OverflowLook, {1}}};
+        for (const auto &[Name, Look, Want] : Cases)
+        {
+            TArray<UMeshComponent *> Meshes;
+            if (UClass *Class = LoadClass<AFGBuildable>(nullptr, *FString::Printf(TEXT("/Hyperpipes/Build_%s.Build_%s_C"), Name, Name)))
+                UFGBlueprintFunctionLibrary::GetAllMeshComponentsInClass(Class, Meshes);
+            bool bRight = false;
+            for (const UMeshComponent *Each : Meshes)
+                if (const auto *Mesh = Cast<UStaticMeshComponent>(Each); Mesh && Mesh->GetStaticMesh() && Mesh->GetStaticMesh()->GetFName() == Look->Mesh)
+                    bRight = PaintedSlots(*Look, Mesh) == Want;
+            Check(bRight, FString::Printf(TEXT("%s: our material goes on its painted part"), Name));
+        }
     }
     static void Count(AHyperpipesSubsystem *Store, const TCHAR *When)
     {
@@ -175,6 +193,7 @@ struct FHyperpipesSelfTest
         }
         HyperCosts::Test(Store->GetWorld(), CostsKey, 21, [](bool bPass, const FString &What) { Check(bPass, What); });
         Typed();
+        Painted();
         const auto Section = [](const TCHAR *Asset) {
             TArray<TSubclassOf<UFGCategory>> Out;
             UFGItemDescriptor::GetSubCategories(Load(FString(TEXT("Desc_")) + Asset), Out);
