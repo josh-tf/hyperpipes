@@ -147,8 +147,8 @@ msgstr "建設メニューのHyperタブに表示"
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,HyperTabTip"
-msgid "Off: Hyperpipes sit in the Logistics tab, just after the vanilla pipelines.\n\nOn: they move to their own Hyper tab, which Hyperbelt and Hyperspawner share when installed."
-msgstr "オフ: Hyperpipesはロジスティクスタブで、バニラのパイプラインのすぐ後ろに並ぶ。\n\nオン: 専用のHyperタブに移動する。HyperbeltとHyperspawnerを導入している場合は、同じタブを共有する。"
+msgid "Off: Hyperpipes sit in the Logistics tab, just after the vanilla pipelines.\n\nOn: they move to their own Hyper tab, which the other Hyper mods share when installed."
+msgstr "オフ: Hyperpipesはロジスティクスタブで、バニラのパイプラインのすぐ後ろに並ぶ。\n\nオン: 専用のHyperタブに移動する。他のHyper系MODを導入している場合は、同じタブを共有する。"
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,IndustrialBufferInfo"
@@ -217,7 +217,7 @@ msgstr "Hyperpipe Mk.{0}"
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,PumpInfo"
-msgid "Lifts fluid up to 50 m, as a Pipeline Pump Mk.2, at up to 60,000 m³ per minute."
+msgid "Lifts fluid up to 50 m, like a Pipeline Pump Mk.2, at up to 60,000 m³ per minute."
 msgstr "パイプラインポンプMk.2と同じく液体を最大50 m押し上げる。毎分最大60,000 m³。"
 
 #: Hyperpipes.cpp

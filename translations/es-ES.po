@@ -147,8 +147,8 @@ msgstr "Mostrar en la pestaña Hyper del menú de construcción"
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,HyperTabTip"
-msgid "Off: Hyperpipes sit in the Logistics tab, just after the vanilla pipelines.\n\nOn: they move to their own Hyper tab, which Hyperbelt and Hyperspawner share when installed."
-msgstr "Desactivado: las Hyperpipes aparecen en la pestaña Logística, justo después de las tuberías del juego.\n\nActivado: pasan a su propia pestaña Hyper, que comparten con Hyperbelt y Hyperspawner si están instalados."
+msgid "Off: Hyperpipes sit in the Logistics tab, just after the vanilla pipelines.\n\nOn: they move to their own Hyper tab, which the other Hyper mods share when installed."
+msgstr "Desactivado: las Hyperpipes aparecen en la pestaña Logística, justo después de las tuberías del juego.\n\nActivado: pasan a su propia pestaña Hyper, que comparten con los demás mods Hyper si están instalados."
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,IndustrialBufferInfo"
@@ -217,7 +217,7 @@ msgstr "Hyperpipe Mk.{0}"
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,PumpInfo"
-msgid "Lifts fluid up to 50 m, as a Pipeline Pump Mk.2, at up to 60,000 m³ per minute."
+msgid "Lifts fluid up to 50 m, like a Pipeline Pump Mk.2, at up to 60,000 m³ per minute."
 msgstr "Eleva el fluido hasta 50 m, como una bomba de tubería Mk.2, a un máximo de 60.000 m³ por minuto."
 
 #: Hyperpipes.cpp

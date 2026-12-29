@@ -147,8 +147,8 @@ msgstr "顯示在建造選單的 Hyper 分頁中"
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,HyperTabTip"
-msgid "Off: Hyperpipes sit in the Logistics tab, just after the vanilla pipelines.\n\nOn: they move to their own Hyper tab, which Hyperbelt and Hyperspawner share when installed."
-msgstr "關閉：Hyperpipe 管線位於「物流」分頁，排在原版管線之後。\n\n開啟：它們會移至獨立的 Hyper 分頁；若已安裝 Hyperbelt 和 Hyperspawner，則共用該分頁。"
+msgid "Off: Hyperpipes sit in the Logistics tab, just after the vanilla pipelines.\n\nOn: they move to their own Hyper tab, which the other Hyper mods share when installed."
+msgstr "關閉：Hyperpipe 管線位於「物流」分頁，排在原版管線之後。\n\n開啟：它們會移至獨立的 Hyper 分頁；若已安裝其他 Hyper 系列模組，則共用該分頁。"
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,IndustrialBufferInfo"
@@ -217,7 +217,7 @@ msgstr "Hyperpipe 管線 Mk.{0}"
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,PumpInfo"
-msgid "Lifts fluid up to 50 m, as a Pipeline Pump Mk.2, at up to 60,000 m³ per minute."
+msgid "Lifts fluid up to 50 m, like a Pipeline Pump Mk.2, at up to 60,000 m³ per minute."
 msgstr "與 Mk.2 管線幫浦一樣可將流體向上輸送 50 m，流量每分鐘最多 60,000 m³。"
 
 #: Hyperpipes.cpp

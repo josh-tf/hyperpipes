@@ -147,8 +147,8 @@ msgstr "显示在建造菜单的Hyper标签页中"
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,HyperTabTip"
-msgid "Off: Hyperpipes sit in the Logistics tab, just after the vanilla pipelines.\n\nOn: they move to their own Hyper tab, which Hyperbelt and Hyperspawner share when installed."
-msgstr "关闭：Hyperpipe管道位于“物流”标签页，排在原版管道之后。\n\n开启：它们会移至单独的Hyper标签页；如已安装Hyperbelt和Hyperspawner，则共用该标签页。"
+msgid "Off: Hyperpipes sit in the Logistics tab, just after the vanilla pipelines.\n\nOn: they move to their own Hyper tab, which the other Hyper mods share when installed."
+msgstr "关闭：Hyperpipe管道位于“物流”标签页，排在原版管道之后。\n\n开启：它们会移至单独的Hyper标签页；如已安装其他Hyper系列模组，则共用该标签页。"
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,IndustrialBufferInfo"
@@ -217,7 +217,7 @@ msgstr "Hyperpipe管道 Mk.{0}"
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,PumpInfo"
-msgid "Lifts fluid up to 50 m, as a Pipeline Pump Mk.2, at up to 60,000 m³ per minute."
+msgid "Lifts fluid up to 50 m, like a Pipeline Pump Mk.2, at up to 60,000 m³ per minute."
 msgstr "与Mk.2管道增压泵一样可将液体向上输送50 m，流量每分钟至多60,000 m³。"
 
 #: Hyperpipes.cpp
