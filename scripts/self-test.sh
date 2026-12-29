@@ -15,9 +15,9 @@ cp -a "$root/$p" "$dest"
 touch "$dest/Source/$p/$p.Build.cs" # or the build tool may reuse what it read last time, without HYPERPIPES_SELFTEST
 # Only a failed build is taken out again: adding or removing a mod's AccessTransformers recompiles the whole game.
 trap 'rm -rf "$dest"' ERR
-systemd-run --user --scope -q -p MemoryHigh=14G -p MemoryMax=16G -p MemorySwapMax=2G -p CPUWeight=20 \
+systemd-run --user --scope -q -p MemoryHigh=9G -p MemoryMax=10G -p MemorySwapMax=2G -p CPUWeight=20 \
     env HYPERPIPES_SELFTEST=1 bash "$T/UnrealEngineCSS/Engine/Build/BatchFiles/Linux/Build.sh" FactoryServer Linux Shipping \
-    "-Project=$T/sml-project/FactoryGame.uproject" -WaitMutex -MaxParallelActions=8
+    "-Project=$T/sml-project/FactoryGame.uproject" -WaitMutex -MaxParallelActions=4
 rm -rf "$root/out/$p"
 mkdir -p "$root/out/$p"
 cp "$dest/$p.uplugin" "$root/out/$p/"

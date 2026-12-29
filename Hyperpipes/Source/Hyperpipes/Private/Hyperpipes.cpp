@@ -506,17 +506,20 @@ struct FLook
 {
     FName Mesh;
     const TCHAR *Material, *Lights;
+    FName Painted; // the game's material that ours replaces. Not always slot 0: the valve's window comes before its body.
     UMaterialInterface *LoadedMaterial = nullptr;
     UStaticMesh *LoadedLights = nullptr;
 };
 FLook JunctionLook{TEXT("SM_Pipe_Junction_Cross_01"), TEXT("/Hyperpipes/MI_Hyperjunction.MI_Hyperjunction"),
-                   TEXT("/Hyperpipes/SM_HyperjunctionLights.SM_HyperjunctionLights")};
+                   TEXT("/Hyperpipes/SM_HyperjunctionLights.SM_HyperjunctionLights"), TEXT("MI_PipeJunction")};
 FLook TJunctionLook{TEXT("SM_PipeJunction_T_01"), TEXT("/Hyperpipes/MI_HyperjunctionT.MI_HyperjunctionT"),
-                    TEXT("/Hyperpipes/SM_HyperjunctionTLights.SM_HyperjunctionTLights")};
-FLook PumpLook{TEXT("SM_PipePumpMk2_01"), TEXT("/Hyperpipes/MI_Hyperpump.MI_Hyperpump"), TEXT("/Hyperpipes/SM_HyperpumpLights.SM_HyperpumpLights")};
-FLook ValveLook{TEXT("SM_PipeValve_01"), TEXT("/Hyperpipes/MI_Hypervalve.MI_Hypervalve"), TEXT("/Hyperpipes/SM_HypervalveLights.SM_HypervalveLights")};
+                    TEXT("/Hyperpipes/SM_HyperjunctionTLights.SM_HyperjunctionTLights"), TEXT("MI_PipeJunction_T")};
+FLook PumpLook{TEXT("SM_PipePumpMk2_01"), TEXT("/Hyperpipes/MI_Hyperpump.MI_Hyperpump"), TEXT("/Hyperpipes/SM_HyperpumpLights.SM_HyperpumpLights"),
+               TEXT("MI_Pump_MK2")};
+FLook ValveLook{TEXT("SM_PipeValve_01"), TEXT("/Hyperpipes/MI_Hypervalve.MI_Hypervalve"), TEXT("/Hyperpipes/SM_HypervalveLights.SM_HypervalveLights"),
+                TEXT("MI_PipeValve_01")};
 FLook OverflowLook{TEXT("SM_PipeValve_01"), TEXT("/Hyperpipes/MI_Hypervalve.MI_Hypervalve"), // the same valve with a third band
-                   TEXT("/Hyperpipes/SM_HypervalveOverflowLights.SM_HypervalveOverflowLights")};
+                   TEXT("/Hyperpipes/SM_HypervalveOverflowLights.SM_HypervalveOverflowLights"), TEXT("MI_PipeValve_01")};
 FLook BufferLook{TEXT("SM_FluidContainer_01"), nullptr, TEXT("/Hyperpipes/SM_HyperbufferLights.SM_HyperbufferLights")};
 FLook BufferIndustrialLook{TEXT("SM_IndustrialFluidContainer"), nullptr,
                            TEXT("/Hyperpipes/SM_HyperbufferIndustrialLights.SM_HyperbufferIndustrialLights")};
@@ -542,6 +545,15 @@ void LoadLooks()
     }
 }
 
+TArray<int32> PaintedSlots(const FLook &Look, const UStaticMeshComponent *Mesh)
+{
+    TArray<int32> Slots;
+    for (int32 Slot = 0; Slot < Mesh->GetNumMaterials(); ++Slot)
+        if (const UMaterialInterface *Material = Mesh->GetMaterial(Slot); Material && Material->GetFName() == Look.Painted)
+            Slots.Add(Slot);
+    return Slots;
+}
+
 // Runs as one of our junctions, pumps or buffers begins play, before its components do, so its instanced mesh joins the
 // instances of our material rather than the game's (instances are grouped by mesh and material).
 void Dress(AFGBuildable *Attachment)
@@ -561,7 +573,8 @@ void Dress(AFGBuildable *Attachment)
         if (Instanced) // already in the game's group: leave it, then rejoin with our material
             Proxy->SetInstanced(false);
         if (Look.LoadedMaterial)
-            Mesh->SetMaterial(0, Look.LoadedMaterial);
+            for (const int32 Slot : PaintedSlots(Look, Mesh))
+                Mesh->SetMaterial(Slot, Look.LoadedMaterial);
         if (Instanced)
         {
             Proxy->mInstanceManager = nullptr;
