@@ -85,6 +85,16 @@ A machine's own pipe port still moves at most 600 m³ a minute, as in vanilla. F
 
 Use the same mod version on host and clients, and keep a backup of saves you test with.
 
+## Works with
+
+None of these are needed, but they work well together:
+
+- **[Hypermachines](https://github.com/josh-tf/hypermachines)**: one pipe feeds a machine of the same tier.
+- **[Hyperstorage](https://github.com/josh-tf/hyperstorage)**: its fluid tanks pass as much as the pipe on each port, so they keep up.
+- **[Hypermonitors](https://github.com/josh-tf/hypermonitors)**: monitors show the real flow of every Hyperpipe, and how full it is.
+- **[Teleport Logistics](https://github.com/josh-tf/teleport-logistics)**: Fluid Teleporters have no limit of their own: they move what the pipe carries.
+- **[Hypertweaks](https://github.com/josh-tf/hypertweaks)**: its longer pipes, and pipes without supports, work with Hyperpipes too.
+
 ## Help translate
 
 Versions after 0.2.0 follow your game's language. Hyperpipes comes in English, German, French, Italian, Spanish, Brazilian Portuguese, Polish, Russian, Ukrainian, Japanese, Korean, and Simplified and Traditional Chinese.
