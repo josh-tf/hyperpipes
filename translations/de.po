@@ -147,8 +147,8 @@ msgstr "Im Baumenü unter „Hyper“ anzeigen"
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,HyperTabTip"
-msgid "Off: Hyperpipes sit in the Logistics tab, just after the vanilla pipelines.\n\nOn: they move to their own Hyper tab, which Hyperbelt and Hyperspawner share when installed."
-msgstr "Aus: Hyperpipes stehen in der Registerkarte „Logistik“, direkt nach den Pipelines des Grundspiels.\n\nAn: Sie kommen in eine eigene Registerkarte „Hyper“, die sich auch Hyperbelt und Hyperspawner teilen, falls installiert."
+msgid "Off: Hyperpipes sit in the Logistics tab, just after the vanilla pipelines.\n\nOn: they move to their own Hyper tab, which the other Hyper mods share when installed."
+msgstr "Aus: Hyperpipes stehen in der Registerkarte „Logistik“, direkt nach den Pipelines des Grundspiels.\n\nAn: Sie kommen in eine eigene Registerkarte „Hyper“, die sich auch die anderen Hyper-Mods teilen, falls installiert."
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,IndustrialBufferInfo"
@@ -217,7 +217,7 @@ msgstr "Hyperpipe Mk.{0}"
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,PumpInfo"
-msgid "Lifts fluid up to 50 m, as a Pipeline Pump Mk.2, at up to 60,000 m³ per minute."
+msgid "Lifts fluid up to 50 m, like a Pipeline Pump Mk.2, at up to 60,000 m³ per minute."
 msgstr "Pumpt Flüssigkeit bis zu 50 m hoch, wie eine Pipeline-Pumpe Mk.2, mit bis zu 60.000 m³ pro Minute."
 
 #: Hyperpipes.cpp

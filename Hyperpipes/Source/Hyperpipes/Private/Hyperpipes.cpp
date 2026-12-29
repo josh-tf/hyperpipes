@@ -788,7 +788,7 @@ void SetUp()
                NSLOCTEXT("Hyperpipes", "TJunctionInfo", "Joins or splits Hyperpipes three ways without slowing them down, up to 60,000 m³ per minute."),
                AttachmentPerMinute, Items({{TEXT("AluminumPlate"), 3}, {TEXT("Plastic"), 3}}), 0});
     Parts.Add({TEXT("Hyperpump"), NSLOCTEXT("Hyperpipes", "PumpName", "Hyperpump"),
-               NSLOCTEXT("Hyperpipes", "PumpInfo", "Lifts fluid up to 50 m, as a Pipeline Pump Mk.2, at up to 60,000 m³ per minute."),
+               NSLOCTEXT("Hyperpipes", "PumpInfo", "Lifts fluid up to 50 m, like a Pipeline Pump Mk.2, at up to 60,000 m³ per minute."),
                AttachmentPerMinute, Items({{TEXT("AluminumPlate"), 4}, {TEXT("MotorLightweight"), 1}, {TEXT("Computer"), 1}}), 0});
     Parts.Add({TEXT("Hypervalve"), NSLOCTEXT("Hyperpipes", "ValveName", "Hyper Valve"),
                NSLOCTEXT("Hyperpipes", "ValveInfo", "Limits the flow through it to anything up to 60,000 m³ per minute; 0 closes it. Fluid passes one way only."),
@@ -1071,7 +1071,7 @@ UHyperpipesConfig::UHyperpipesConfig()
     Tab->DisplayName = NSLOCTEXT("Hyperpipes", "HyperTabName", "Show in the Hyper build menu tab");
     Tab->Tooltip = NSLOCTEXT("Hyperpipes", "HyperTabTip",
                              "Off: Hyperpipes sit in the Logistics tab, just after the vanilla pipelines.\n\nOn: they move to their own Hyper "
-                             "tab, which Hyperbelt and Hyperspawner share when installed.");
+                             "tab, which the other Hyper mods share when installed.");
     Tab->DefaultValue = Tab->Value = false;
     Section->SectionProperties.Add(HyperTabKey, Tab);
     RootSection = Section;

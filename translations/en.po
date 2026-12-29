@@ -147,8 +147,8 @@ msgstr "Show in the Hyper build menu tab"
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,HyperTabTip"
-msgid "Off: Hyperpipes sit in the Logistics tab, just after the vanilla pipelines.\n\nOn: they move to their own Hyper tab, which Hyperbelt and Hyperspawner share when installed."
-msgstr "Off: Hyperpipes sit in the Logistics tab, just after the vanilla pipelines.\n\nOn: they move to their own Hyper tab, which Hyperbelt and Hyperspawner share when installed."
+msgid "Off: Hyperpipes sit in the Logistics tab, just after the vanilla pipelines.\n\nOn: they move to their own Hyper tab, which the other Hyper mods share when installed."
+msgstr "Off: Hyperpipes sit in the Logistics tab, just after the vanilla pipelines.\n\nOn: they move to their own Hyper tab, which the other Hyper mods share when installed."
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,IndustrialBufferInfo"
@@ -217,8 +217,8 @@ msgstr "Hyperpipe Mk.{0}"
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,PumpInfo"
-msgid "Lifts fluid up to 50 m, as a Pipeline Pump Mk.2, at up to 60,000 m³ per minute."
-msgstr "Lifts fluid up to 50 m, as a Pipeline Pump Mk.2, at up to 60,000 m³ per minute."
+msgid "Lifts fluid up to 50 m, like a Pipeline Pump Mk.2, at up to 60,000 m³ per minute."
+msgstr "Lifts fluid up to 50 m, like a Pipeline Pump Mk.2, at up to 60,000 m³ per minute."
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,PumpName"

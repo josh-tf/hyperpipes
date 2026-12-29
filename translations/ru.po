@@ -147,8 +147,8 @@ msgstr "Показывать на вкладке Hyper в меню строит�
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,HyperTabTip"
-msgid "Off: Hyperpipes sit in the Logistics tab, just after the vanilla pipelines.\n\nOn: they move to their own Hyper tab, which Hyperbelt and Hyperspawner share when installed."
-msgstr "Выкл.: трубы Hyperpipe находятся на вкладке «Логистика», сразу после стандартных трубопроводов.\n\nВкл.: они переносятся на отдельную вкладку Hyper, общую с Hyperbelt и Hyperspawner, если те установлены."
+msgid "Off: Hyperpipes sit in the Logistics tab, just after the vanilla pipelines.\n\nOn: they move to their own Hyper tab, which the other Hyper mods share when installed."
+msgstr "Выкл.: трубы Hyperpipe находятся на вкладке «Логистика», сразу после стандартных трубопроводов.\n\nВкл.: они переносятся на отдельную вкладку Hyper, общую с другими модами Hyper, если те установлены."
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,IndustrialBufferInfo"
@@ -217,7 +217,7 @@ msgstr "Hyperpipe Mk.{0}"
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,PumpInfo"
-msgid "Lifts fluid up to 50 m, as a Pipeline Pump Mk.2, at up to 60,000 m³ per minute."
+msgid "Lifts fluid up to 50 m, like a Pipeline Pump Mk.2, at up to 60,000 m³ per minute."
 msgstr "Поднимает жидкость на высоту до 50 м, как трубопроводный насос Mk.2, со скоростью до 60 000 м³ в минуту."
 
 #: Hyperpipes.cpp

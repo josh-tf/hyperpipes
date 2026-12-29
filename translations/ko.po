@@ -147,8 +147,8 @@ msgstr "건설 메뉴의 Hyper 탭에 표시"
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,HyperTabTip"
-msgid "Off: Hyperpipes sit in the Logistics tab, just after the vanilla pipelines.\n\nOn: they move to their own Hyper tab, which Hyperbelt and Hyperspawner share when installed."
-msgstr "꺼짐: Hyperpipes가 물류 탭에서 바닐라 파이프라인 바로 뒤에 표시됩니다.\n\n켜짐: 전용 Hyper 탭으로 이동합니다. Hyperbelt와 Hyperspawner가 설치되어 있으면 이 탭을 함께 사용합니다."
+msgid "Off: Hyperpipes sit in the Logistics tab, just after the vanilla pipelines.\n\nOn: they move to their own Hyper tab, which the other Hyper mods share when installed."
+msgstr "꺼짐: Hyperpipes가 물류 탭에서 바닐라 파이프라인 바로 뒤에 표시됩니다.\n\n켜짐: 전용 Hyper 탭으로 이동합니다. 다른 Hyper 모드가 설치되어 있으면 이 탭을 함께 사용합니다."
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,IndustrialBufferInfo"
@@ -217,7 +217,7 @@ msgstr "Hyperpipe Mk.{0}"
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,PumpInfo"
-msgid "Lifts fluid up to 50 m, as a Pipeline Pump Mk.2, at up to 60,000 m³ per minute."
+msgid "Lifts fluid up to 50 m, like a Pipeline Pump Mk.2, at up to 60,000 m³ per minute."
 msgstr "파이프라인 펌프 Mk.2처럼 유체를 최대 50 m까지 끌어 올리며, 분당 최대 60,000 m³를 처리합니다."
 
 #: Hyperpipes.cpp
