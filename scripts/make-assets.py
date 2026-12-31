@@ -3,6 +3,8 @@
 Each part is an empty child of its vanilla buildable (so it keeps the hologram, model and behaviour), plus a build menu
 descriptor and a recipe. Names, limits, costs and unlocks are set at runtime (Hyperpipes.cpp).
 """
+from pathlib import Path
+
 import unreal
 
 TIERS = range(1, 8)  # Mk.1 to Mk.6, then the Flux as Mk7
@@ -38,8 +40,6 @@ for tier in TIERS:
 
 # Tier looks: the game's Mk.2 pipe material, plus a glow, with our colour and reflection textures
 # (scripts/make-textures.py writes them into assets/derived).
-from pathlib import Path
-
 
 def table_text(key):
     """Translatable text from the string table Hyperpipes.cpp registers; a plain Python string would stay English."""
@@ -171,7 +171,7 @@ def load(name):
     return asset
 
 
-def material_instance(name, parent_path, textures, vectors, scalars={}):
+def material_instance(name, parent_path, textures, vectors, scalars=None):
     parent = unreal.EditorAssetLibrary.load_asset(base + parent_path)
     if parent is None:
         raise RuntimeError("Missing the game's " + parent_path)
@@ -186,10 +186,10 @@ def material_instance(name, parent_path, textures, vectors, scalars={}):
         L.set_material_instance_texture_parameter_value(material, parameter, load(texture))
     for parameter, colour in vectors.items():
         L.set_material_instance_vector_parameter_value(material, parameter, colour)
-    for parameter, value in scalars.items():
+    for parameter, value in (scalars or {}).items():
         L.set_material_instance_scalar_parameter_value(material, parameter, value)
     L.update_material_instance(material)
-    for parameter, value in scalars.items():
+    for parameter, value in (scalars or {}).items():
         if abs(L.get_material_instance_scalar_parameter_value(material, parameter) - value) > 1e-3:
             raise RuntimeError("%s did not take %s" % (name, parameter))
     for parameter, texture in textures.items():
