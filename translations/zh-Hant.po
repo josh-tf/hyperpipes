@@ -16,6 +16,11 @@ msgid "Cancel"
 msgstr "取消"
 
 #: Hyperpipes.cpp
+msgctxt "Hyperpipes,BoxClose"
+msgid "Close"
+msgstr "關閉"
+
+#: Hyperpipes.cpp
 msgctxt "Hyperpipes,BoxDetails"
 msgid "Pipe details"
 msgstr "管線詳細資訊"
@@ -37,13 +42,18 @@ msgstr "0 至 60,000；0 表示關閉控制閥。流體只能單向通過。"
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,BoxKeys"
-msgid "Enter to set · E or Esc to close"
-msgstr "Enter 設定 · E 或 Esc 關閉"
+msgid "Enter to set · {0} or Esc to close"
+msgstr "Enter 設定 · {0} 或 Esc 關閉"
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,BoxLabel"
 msgid "FLOW LIMIT (M³ PER MINUTE)"
 msgstr "流量上限 (每分鐘 m³)"
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,BoxNotANumber"
+msgid "Type a number."
+msgstr "請輸入數字。"
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,BoxNow"

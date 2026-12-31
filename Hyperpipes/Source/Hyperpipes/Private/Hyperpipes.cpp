@@ -8,6 +8,8 @@
 #include "Buildables/FGBuildablePipeReservoir.h"
 #include "Algo/Find.h"
 #include "Brushes/SlateColorBrush.h"
+#include "Brushes/SlateRoundedBoxBrush.h"
+#include "Rendering/DrawElements.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/BlueprintGeneratedClass.h"
 #include "Engine/Font.h"
@@ -1635,6 +1637,8 @@ namespace
 FLinearColor Hex(const TCHAR *Value) { return FLinearColor(FColor::FromHex(Value)); }
 const FLinearColor TextPrimary = Hex(TEXT("E8E8E8")), TextMuted = Hex(TEXT("ADADAD")), FicsitOrange = Hex(TEXT("E8963C"));
 const FLinearColor Panel = Hex(TEXT("202021")), PanelRaised = Hex(TEXT("333333"));
+// Lighter than the panels, and a darker orange that white text reads on.
+const FLinearColor ButtonGrey = Hex(TEXT("414141")), ButtonOrange = Hex(TEXT("8F5015"));
 FSlateFontInfo Font(float Size, bool bBold = false)
 {
     Size *= .9f;
@@ -1646,14 +1650,36 @@ TSharedRef<STextBlock> Text(const FText &Value, float Size = 15, FLinearColor Co
 {
     return SNew(STextBlock).Text(Value).Font(Font(Size, bBold)).ColorAndOpacity(Color).AutoWrapText(true);
 }
+/** A button for the keyboard too: the game never draws the focus, and leaves Enter and Space out of its menus. */
+class SHyperpipesButton : public SButton
+{
+  public:
+    virtual FReply OnKeyDown(const FGeometry &Geometry, const FKeyEvent &Key) override
+    {
+        if (Key.GetKey() != EKeys::Enter && Key.GetKey() != EKeys::SpaceBar)
+            return SButton::OnKeyDown(Geometry, Key);
+        return Key.IsRepeat() ? FReply::Handled() : ExecuteOnClick();
+    }
+    virtual int32 OnPaint(const FPaintArgs &Args, const FGeometry &Geometry, const FSlateRect &Culling, FSlateWindowElementList &Out, int32 Layer, const FWidgetStyle &Parent, bool bParentEnabled) const override
+    {
+        Layer = SButton::OnPaint(Args, Geometry, Culling, Out, Layer, Parent, bParentEnabled);
+        // Not after a click.
+        if (HasAnyUserFocus().Get(EFocusCause::Cleared) != EFocusCause::Navigation)
+            return Layer;
+        static const FSlateRoundedBoxBrush Ring(FLinearColor::Transparent, 0.f, FLinearColor::White, 2.f);
+        FSlateDrawElement::MakeBox(Out, ++Layer, Geometry.ToPaintGeometry(), &Ring, ESlateDrawEffect::None, FLinearColor::Transparent);
+        return Layer;
+    }
+};
+// Shades of the button's own colour, its ButtonColorAndOpacity.
 const FButtonStyle &ButtonStyle()
 {
     static FButtonStyle Style = [] {
         FButtonStyle V;
-        V.SetNormal(FSlateColorBrush(PanelRaised));
-        V.SetHovered(FSlateColorBrush(Hex(TEXT("505050"))));
-        V.SetPressed(FSlateColorBrush(FicsitOrange));
-        V.SetDisabled(FSlateColorBrush(Hex(TEXT("242424"))));
+        V.SetNormal(FSlateColorBrush(FLinearColor::White));
+        V.SetHovered(FSlateColorBrush(FLinearColor(1.5f, 1.5f, 1.5f)));
+        V.SetPressed(FSlateColorBrush(FLinearColor(2.2f, 2.2f, 2.2f)));
+        V.SetDisabled(FSlateColorBrush(FLinearColor(.4f, .4f, .4f)));
         V.SetNormalPadding(FMargin(10, 5));
         V.SetPressedPadding(FMargin(10, 5));
         return V;
@@ -1667,7 +1693,7 @@ const FEditableTextBoxStyle &InputStyle()
         V.SetFont(Font(22)).SetForegroundColor(TextPrimary).SetFocusedForegroundColor(TextPrimary).SetBackgroundColor(FLinearColor::White).SetPadding(FMargin(12, 8));
         V.SetBackgroundImageNormal(FSlateColorBrush(Hex(TEXT("141414"))));
         V.SetBackgroundImageHovered(FSlateColorBrush(Hex(TEXT("202020"))));
-        V.SetBackgroundImageFocused(FSlateColorBrush(Hex(TEXT("3A2F22"))));
+        V.SetBackgroundImageFocused(FSlateRoundedBoxBrush(Hex(TEXT("3A2F22")), 0.f, FicsitOrange, 2.f));
         V.SetBackgroundImageReadOnly(FSlateColorBrush(Hex(TEXT("242424"))));
         return V;
     }();
@@ -1679,14 +1705,20 @@ TSharedRef<SWidget> Surface(const TSharedRef<SWidget> &Body, FLinearColor Color 
 }
 TSharedRef<SWidget> Action(const FText &Label, TFunction<FReply()> Callback, bool bPrimary = false)
 {
-    return SNew(SButton)
+    return SNew(SHyperpipesButton)
         .ButtonStyle(&ButtonStyle())
         .ContentPadding(FMargin(10, 5))
-        .ButtonColorAndOpacity(bPrimary ? FicsitOrange : FLinearColor::White)
+        .ButtonColorAndOpacity(bPrimary ? ButtonOrange : ButtonGrey)
         .HAlign(HAlign_Center)
         .OnClicked_Lambda([Callback] { return Callback(); })
             [SNew(SScaleBox).Stretch(EStretch::ScaleToFit).StretchDirection(EStretchDirection::DownOnly)
-                 [SNew(STextBlock).Text(Label).Font(Font(14)).ColorAndOpacity(TextPrimary)]];
+                 [SNew(STextBlock).Text(Label).Font(Font(14)).ColorAndOpacity(FLinearColor::White)]];
+}
+// The Use key as the player bound it, named as the game's own prompts do; E if that lookup comes back empty.
+FText UseKey(APlayerController *Player)
+{
+    const FText Key = Player ? UFGInputLibrary::GetInputActionNameAsText(Player, FName(TEXT("PlayerActions_Use"))) : FText();
+    return Key.IsEmpty() ? FText::FromString(TEXT("E")) : Key;
 }
 } // namespace
 
@@ -1724,7 +1756,7 @@ TSharedRef<SWidget> UHyperpipesFlowWidget::RebuildWidget()
                                   : NSLOCTEXT("Hyperpipes", "FluxName", "Hyperpipe Flux");
     const auto TitleBar = Surface(
         SNew(SHorizontalBox) + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(16, 0)[Text(Title, 18)] +
-            SHorizontalBox::Slot().AutoWidth()[SNew(SBox).WidthOverride(54).HeightOverride(42)[Action(FText::FromString(TEXT("×")), [this] { return Close(); })]],
+            SHorizontalBox::Slot().AutoWidth()[SNew(SBox).ToolTipText(NSLOCTEXT("Hyperpipes", "BoxClose", "Close")).WidthOverride(54).HeightOverride(42)[Action(FText::FromString(TEXT("×")), [this] { return Close(); })]],
         Hex(TEXT("3E3E3E")), FMargin(0));
     const auto Identity = Surface(
         SNew(SHorizontalBox) + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[Text(NSLOCTEXT("Hyperpipes", "BoxNow", "Current limit"), 16)] +
@@ -1780,7 +1812,7 @@ TSharedRef<SWidget> UHyperpipesFlowWidget::RebuildWidget()
     const auto Footer = Surface(
         SNew(SHorizontalBox) +
             SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 14, 0)[SNew(SBox).MinDesiredWidth(140)[Action(NSLOCTEXT("Hyperpipes", "BoxSet", "Set limit"), [this] { return Apply(); }, true)]] +
-            SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[Text(NSLOCTEXT("Hyperpipes", "BoxKeys", "Enter to set · E or Esc to close"), 12, TextMuted)] +
+            SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[Text(FText::Format(NSLOCTEXT("Hyperpipes", "BoxKeys", "Enter to set · {0} or Esc to close"), UseKey(GetOwningPlayer())), 12, TextMuted)] +
             SHorizontalBox::Slot().AutoWidth()[Action(NSLOCTEXT("Hyperpipes", "BoxCancel", "Cancel"), [this] { return Close(); })],
         PanelRaised, FMargin(14, 10));
     const auto Window = SNew(SVerticalBox) + SVerticalBox::Slot().AutoHeight()[TitleBar] +
@@ -1796,14 +1828,22 @@ TSharedRef<SWidget> UHyperpipesFlowWidget::RebuildWidget()
 void UHyperpipesFlowWidget::NativeConstruct()
 {
     Super::NativeConstruct();
+    SetAllNavigationRules(EUINavigationRule::Wrap, NAME_None); // Tab stays in the window
     if (Field)
         FSlateApplication::Get().SetKeyboardFocus(Field);
 }
 
 FReply UHyperpipesFlowWidget::Apply()
 {
-    // Empty, or not a number: leave it as it is (-1).
+    // Empty: leave it as it is (-1).
     const auto Number = [](const TSharedPtr<SEditableTextBox> &Box) { return Box ? TypedNumber(Box->GetText().ToString()) : -1.f; };
+    for (const TSharedPtr<SEditableTextBox> &Box : {Field, ThresholdField})
+        if (Box && !Box->GetText().IsEmptyOrWhitespace() && Number(Box) < 0.f)
+        {
+            Box->SetError(NSLOCTEXT("Hyperpipes", "BoxNotANumber", "Type a number."));
+            FSlateApplication::Get().SetKeyboardFocus(Box);
+            return FReply::Handled();
+        }
     const float PerMinute = Number(Field);
     auto *Player = Cast<AFGPlayerController>(GetOwningPlayer());
     auto *Remote = Player ? Player->GetRemoteCallObjectOfClass<UHyperpipesRemoteCallObject>() : nullptr;
@@ -1850,12 +1890,10 @@ FReply UHyperpipesFlowWidget::NativeOnPreviewKeyDown(const FGeometry &Geometry, 
     const FKey Pressed = Key.GetKey();
     if (Pressed == EKeys::Escape)
         return Close();
-    if (!Key.IsRepeat())
-    {
-        const FText Use = UFGInputLibrary::GetInputActionNameAsText(GetOwningPlayer(), FName(TEXT("PlayerActions_Use")));
-        if (Use.IsEmpty() ? Pressed == EKeys::E : UFGInputLibrary::GetAbbreviatedKeyName(Pressed).EqualTo(Use))
-            return Close();
-    }
+    if (!Key.IsRepeat() && UFGInputLibrary::GetAbbreviatedKeyName(Pressed).EqualTo(UseKey(GetOwningPlayer())))
+        return Close();
+    if (Pressed == EKeys::Tab) // the game leaves it out of its menus too
+        return FReply::Handled().SetNavigation(Key.IsShiftDown() ? EUINavigation::Previous : EUINavigation::Next, ENavigationGenesis::Keyboard);
     return Super::NativeOnPreviewKeyDown(Geometry, Key);
 }
 
