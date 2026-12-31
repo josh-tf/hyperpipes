@@ -16,6 +16,11 @@ msgid "Cancel"
 msgstr "취소"
 
 #: Hyperpipes.cpp
+msgctxt "Hyperpipes,BoxClose"
+msgid "Close"
+msgstr "닫기"
+
+#: Hyperpipes.cpp
 msgctxt "Hyperpipes,BoxDetails"
 msgid "Pipe details"
 msgstr "파이프 세부 정보"
@@ -37,13 +42,18 @@ msgstr "0~60,000, 0이면 밸브를 닫습니다. 유체는 한 방향으로만 
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,BoxKeys"
-msgid "Enter to set · E or Esc to close"
-msgstr "Enter로 설정 · E 또는 Esc로 닫기"
+msgid "Enter to set · {0} or Esc to close"
+msgstr "Enter로 설정 · {0} 또는 Esc로 닫기"
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,BoxLabel"
 msgid "FLOW LIMIT (M³ PER MINUTE)"
 msgstr "유량 한도(분당 M³)"
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,BoxNotANumber"
+msgid "Type a number."
+msgstr "숫자를 입력하세요."
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,BoxNow"

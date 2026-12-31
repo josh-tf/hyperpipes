@@ -16,6 +16,11 @@ msgid "Cancel"
 msgstr "Скасувати"
 
 #: Hyperpipes.cpp
+msgctxt "Hyperpipes,BoxClose"
+msgid "Close"
+msgstr "Закрити"
+
+#: Hyperpipes.cpp
 msgctxt "Hyperpipes,BoxDetails"
 msgid "Pipe details"
 msgstr "Відомості про трубу"
@@ -37,13 +42,18 @@ msgstr "Від 0 до 60 000; 0 закриває клапан. Рідина п�
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,BoxKeys"
-msgid "Enter to set · E or Esc to close"
-msgstr "Enter — задати · E або Esc — закрити"
+msgid "Enter to set · {0} or Esc to close"
+msgstr "Enter — задати · {0} або Esc — закрити"
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,BoxLabel"
 msgid "FLOW LIMIT (M³ PER MINUTE)"
 msgstr "МЕЖА ПОТОКУ (М³ ЗА ХВИЛИНУ)"
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,BoxNotANumber"
+msgid "Type a number."
+msgstr "Введіть число."
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,BoxNow"

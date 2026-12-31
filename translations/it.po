@@ -16,6 +16,11 @@ msgid "Cancel"
 msgstr "Annulla"
 
 #: Hyperpipes.cpp
+msgctxt "Hyperpipes,BoxClose"
+msgid "Close"
+msgstr "Chiudi"
+
+#: Hyperpipes.cpp
 msgctxt "Hyperpipes,BoxDetails"
 msgid "Pipe details"
 msgstr "Dettagli della conduttura"
@@ -37,13 +42,18 @@ msgstr "Da 0 a 60.000; 0 chiude la valvola. Il fluido passa in un solo verso."
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,BoxKeys"
-msgid "Enter to set · E or Esc to close"
-msgstr "Enter per impostare · E o Esc per chiudere"
+msgid "Enter to set · {0} or Esc to close"
+msgstr "Enter per impostare · {0} o Esc per chiudere"
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,BoxLabel"
 msgid "FLOW LIMIT (M³ PER MINUTE)"
 msgstr "LIMITE DI FLUSSO (M³ AL MINUTO)"
+
+#: Hyperpipes.cpp
+msgctxt "Hyperpipes,BoxNotANumber"
+msgid "Type a number."
+msgstr "Inserisci un numero."
 
 #: Hyperpipes.cpp
 msgctxt "Hyperpipes,BoxNow"
