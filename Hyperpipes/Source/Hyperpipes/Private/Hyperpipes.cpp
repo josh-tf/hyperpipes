@@ -785,7 +785,7 @@ void SetUp()
     };
     TArray<FPart> Parts;
     for (int32 Tier = 0; Tier < Tiers; ++Tier)
-        Parts.Add({FString::Printf(TEXT("HyperpipeMk%d"), Tier + 1), 
+        Parts.Add({FString::Printf(TEXT("HyperpipeMk%d"), Tier + 1),
                    TierName(Tier), PipeInfo(TierPerMinute[Tier]),
                    TierPerMinute[Tier], Build[Tier], Tier});
     // A new Flux pipe runs at Mk.1's limit until a limit is typed in (AHyperpipesSubsystem::Place). Its class sits a hair above
